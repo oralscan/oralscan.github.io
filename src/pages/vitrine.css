@@ -85,6 +85,21 @@
 }
 @keyframes vt-sobe { from { opacity: 0; transform: translateY(14px); } }
 
+/* herói interativo: balões flutuam sozinhos e seguem o mouse (--mx/--my vêm do JS, de -1 a 1) */
+@property --boia { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.vt-heroi { --mx: 0; --my: 0; }
+.vt-celular { translate: calc(var(--mx) * 8px) calc(var(--my) * 6px); rotate: calc(var(--mx) * 1.5deg); }
+.vt-orbita { translate: calc(var(--mx) * -14px) calc(var(--my) * -10px); }
+.vt-flutua-1 { translate: calc(var(--mx) * 26px) calc(var(--my) * 20px + var(--boia)); }
+.vt-flutua-2 { translate: calc(var(--mx) * -22px) calc(var(--my) * -18px + var(--boia)); }
+.vt-flutua { transition: scale 300ms var(--ease-out), box-shadow 300ms var(--ease-out); cursor: default; }
+.vt-flutua:hover { scale: 1.06; box-shadow: 0 26px 50px -14px rgba(74, 52, 42, .36); }
+@media (prefers-reduced-motion: no-preference) {
+  .vt-flutua-1 { animation: vt-sobe 700ms var(--ease-out) 550ms both, vt-boia 5.2s ease-in-out 1.3s infinite; }
+  .vt-flutua-2 { animation: vt-sobe 700ms var(--ease-out) 450ms both, vt-boia 6s ease-in-out 1.2s infinite reverse; }
+}
+@keyframes vt-boia { 0%, 100% { --boia: 0px; } 50% { --boia: -9px; } }
+
 @media (min-width: 960px) {
   .vt-heroi { padding: 72px 0 88px; }
   .vt-heroi-grade { grid-template-columns: 1.1fr .9fr; }
@@ -215,3 +230,61 @@ details[open] .vt-mais::after { transform: translate(-50%, -50%) rotate(0deg); }
 }
 @media (hover: hover) and (pointer: fine) { .vt-whats:hover { background: #1d8a4f; } }
 @media (prefers-reduced-motion: no-preference) { .vt-whats { animation: vt-sobe 600ms var(--ease-out) 800ms backwards; } }
+
+/* ---------- botões interativos: ao passar o mouse, uma cor "carrega" da esquerda para a direita ---------- */
+.vt .btn, .vt-link-entrar, .vt-whats { position: relative; overflow: hidden; isolation: isolate; }
+.vt .btn::before, .vt-link-entrar::before, .vt-whats::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--vt-carga, var(--primaria-clara));
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 260ms var(--ease-out);
+}
+.vt .btn::after, .vt-whats::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent);
+  transform: skewX(-18deg); opacity: 0;
+}
+.vt .btn-primario { --vt-carga: var(--primaria-escura); }
+.vt .btn-whats, .vt-whats { --vt-carga: #1a7f48; }
+.vt .vt-btn-claro { --vt-carga: var(--rose-claro); }
+.vt .btn:not(.btn-primario):not(.btn-whats):not(.vt-btn-claro)::after { background: linear-gradient(100deg, transparent, rgba(29, 111, 116, .14), transparent); }
+
+/* links de texto: uma linha que carrega por baixo */
+.vt-nav a, .vt-link-claro, .vt-rodape-links a { position: relative; text-decoration: none; }
+.vt-nav a::after, .vt-link-claro::after, .vt-rodape-links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--primaria), var(--rose));
+  transform: scaleX(0); transform-origin: left center; transition: transform 260ms var(--ease-out);
+}
+.vt-link-claro::after { left: 14px; right: 14px; bottom: 4px; background: #fff; }
+
+/* dúvidas: faixa que carrega no fundo da pergunta */
+.vt-duvidas summary { position: relative; isolation: isolate; }
+.vt-duvidas summary::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--primaria-clara), transparent);
+  transform: scaleX(0); transform-origin: left center; transition: transform 260ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* mantém a cor original: quem escurece é a carga */
+  .vt .btn-primario:hover { background: var(--primaria); border-color: var(--primaria); }
+  .vt .btn-whats:hover, .vt-whats:hover { background: #25a35f; }
+  .vt .vt-btn-claro:hover { background: #fff; border-color: #fff; }
+  .vt-link-entrar:hover { background: transparent; }
+
+  .vt .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -10px rgba(29, 111, 116, .45); }
+  .vt .btn-whats:hover { box-shadow: 0 12px 26px -10px rgba(37, 163, 95, .55); }
+  .vt .btn:active { transform: translateY(0) scale(.97); }
+
+  .vt .btn:hover::before, .vt-link-entrar:hover::before, .vt-whats:hover::before,
+  .vt-nav a:hover::after, .vt-link-claro:hover::after, .vt-rodape-links a:hover::after,
+  .vt-duvidas summary:hover::before { transform: scaleX(1); transition: transform 1100ms cubic-bezier(.45, .05, .25, 1); }
+
+  .vt .btn:hover::after, .vt-whats:hover::after { opacity: 1; animation: vt-brilho 1.3s ease-in-out 250ms infinite; }
+  .vt-whats:hover svg { animation: vt-balanca 900ms ease-in-out infinite; }
+}
+@keyframes vt-brilho { from { left: -60%; } to { left: 120%; } }
+@keyframes vt-balanca { 0%, 100% { rotate: 0deg; } 25% { rotate: -12deg; } 75% { rotate: 12deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .vt .btn::after, .vt-whats::after, .vt-whats svg { animation: none !important; }
+}

@@ -99,3 +99,11 @@ export function baixarArquivo(nome, conteudo, tipo = 'text/plain') {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
+
+// como a compra foi paga, em texto
+export function formaPagamento(c) {
+  if (c?.forma_pagamento === 'credit_card') return `Cartão de crédito (${c.parcelas || 1}x)`
+  if (c?.forma_pagamento === 'debit_card') return 'Cartão de débito'
+  if (c?.status !== 'pago') return '—'
+  return c?.gateway === 'mercadopago' ? 'PIX Mercado Pago' : 'PIX manual'
+}

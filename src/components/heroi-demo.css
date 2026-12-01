@@ -1,0 +1,90 @@
+/* celular animado do herói (versão curta do vídeo tutorial) */
+.hd-cel { cursor: pointer; user-select: none; -webkit-user-select: none; gap: 8px; }
+
+/* área da tela com altura fixa para o celular não "pular" */
+.hd-tela { height: 306px; display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+.hd-ola { font-family: var(--serifa); font-size: 1.02rem; font-weight: 600; color: var(--texto); }
+
+.hd-opcao { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border: 1.5px solid var(--borda); border-radius: 14px; padding: 9px 11px; font-size: .68rem; transition: border-color 300ms ease, background-color 300ms ease, box-shadow 300ms ease, scale 300ms var(--ease-out); }
+.hd-opcao b { display: block; font-size: .74rem; }
+.hd-opcao small { color: var(--suave); }
+.hd-opcao em { font-style: normal; font-size: .56rem; font-weight: 700; color: #7c4f45; background: var(--rose-claro); border-radius: 999px; padding: 3px 7px; white-space: nowrap; }
+.hd-opcao.on { border-color: var(--primaria); background: var(--primaria-clara); box-shadow: 0 6px 16px -8px rgba(29, 111, 116, .5); scale: 1.02; }
+
+.hd-botao { margin-top: auto; text-align: center; border-radius: 999px; padding: 10px; font-size: .72rem; font-weight: 700; color: #fff; background: var(--primaria); transition: background-color 300ms ease; }
+.hd-botao.on { background: var(--primaria-escura); }
+
+.hd-pix { display: flex; flex-direction: column; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 16px 12px 12px; }
+.hd-qr { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; width: 112px; height: 112px; padding: 6px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px var(--borda); }
+.hd-qr i { border-radius: 2px; }
+.hd-qr i.p { background: var(--texto); }
+.hd-qr-ok { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; font-size: 2.4rem; font-weight: 700; color: #fff; background: rgba(60, 138, 99, .92); opacity: 0; scale: .7; transition: opacity 350ms ease, scale 450ms var(--ease-out); }
+.hd-qr.pago .hd-qr-ok { opacity: 1; scale: 1; }
+.hd-copia { font-size: .66rem; font-weight: 700; color: var(--primaria-escura); background: var(--primaria-clara); border-radius: 999px; padding: 6px 12px; }
+.hd-status { display: flex; align-items: center; gap: 7px; justify-content: center; font-size: .68rem; font-weight: 600; color: var(--suave); background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 9px; transition: color 300ms ease, background-color 300ms ease; }
+.hd-bolinha { width: 8px; height: 8px; border-radius: 50%; background: #e0a83a; }
+.hd-status.pago { color: var(--verde); background: var(--verde-fundo); }
+.hd-status.pago .hd-bolinha { background: var(--verde); }
+
+.hd-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.hd-chips span { font-size: .62rem; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--borda); }
+.hd-chips span.on { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+
+.hd-dias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.hd-dias span { display: flex; flex-direction: column; align-items: center; padding: 7px 2px; border-radius: 12px; background: #fff; border: 1px solid var(--borda); font-size: .58rem; }
+.hd-dias b { font-family: var(--serifa); font-size: 1rem; }
+.hd-dias i { font-style: normal; color: var(--suave); font-size: .52rem; }
+.hd-dias small { color: var(--suave); }
+.hd-dias span.on { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+.hd-dias span.on i, .hd-dias span.on small { color: rgba(255, 255, 255, .8); }
+.hd-horas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.hd-horas span { text-align: center; font-size: .66rem; font-weight: 600; padding: 7px 0; border-radius: 10px; background: #fff; border: 1px solid var(--borda); transition: background-color 300ms ease, color 300ms ease, scale 300ms var(--ease-out); }
+.hd-horas span.on { background: var(--primaria); border-color: var(--primaria); color: #fff; scale: 1.06; }
+.hd-nota { color: var(--suave); font-size: .6rem; text-align: center; }
+
+.hd-pronto { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.hd-pronto > b { font-family: var(--serifa); font-size: 1.35rem; color: var(--texto); }
+.hd-pronto .vt-cel-item { align-self: stretch; text-align: left; }
+.hd-check { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 1.9rem; font-weight: 700; color: #fff; background: var(--verde); box-shadow: 0 0 0 8px var(--verde-fundo); }
+.hd-whats { font-size: .66rem; font-weight: 700; color: #fff; background: #25a35f; border-radius: 999px; padding: 8px 14px; }
+
+.hd-abas i { transition: background-color 300ms ease; }
+.hd-abas i:first-child { background: var(--nude); }
+.hd-abas i.on { background: var(--primaria); }
+
+/* balões: conteúdo troca a cada passo */
+.vt-flutua-1 .hd-balao { display: flex; gap: 10px; align-items: center; }
+.vt-flutua-2 .hd-balao { display: flex; flex-direction: column; }
+.vt-flutua-2 .hd-balao b { color: var(--primaria-escura); }
+.vt-flutua-1 { transition: opacity 300ms ease, scale 300ms var(--ease-out), box-shadow 300ms var(--ease-out); }
+.vt-flutua-1.hd-oculto { opacity: 0; scale: .9; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hd-tela .hd-i { animation: hd-entra 520ms var(--ease-out) both; }
+  .hd-tela .hd-i:nth-child(2) { animation-delay: 70ms; }
+  .hd-tela .hd-i:nth-child(3) { animation-delay: 140ms; }
+  .hd-tela .hd-i:nth-child(4) { animation-delay: 210ms; }
+  .hd-tela .hd-i:nth-child(5) { animation-delay: 280ms; }
+  .hd-tela .hd-i:nth-child(6) { animation-delay: 350ms; }
+  .hd-tela .hd-ola { animation: hd-entra 520ms var(--ease-out) both; }
+  .hd-balao { animation: hd-balao 450ms var(--ease-out) both; }
+  .hd-check { animation: hd-pop 600ms cubic-bezier(.34, 1.56, .64, 1) both !important; }
+}
+@keyframes hd-entra { from { opacity: 0; transform: translateY(12px); } }
+@keyframes hd-balao { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+@keyframes hd-pop { from { opacity: 0; transform: scale(.4); } }
+
+@media (max-width: 480px) {
+  .hd-tela { height: 270px; }
+}
+
+/* balão de baixo mais afastado para não cobrir a tela do celular */
+@media (min-width: 481px) {
+  .vt-flutua-1 { left: max(0px, calc(50% - 300px)); top: 76%; }
+}
+
+/* zoom suave no celular ao passar o mouse */
+.hd-cel { transition: scale 450ms var(--ease-out), box-shadow 450ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .hd-cel:hover { scale: 1.08; box-shadow: 0 56px 100px -24px rgba(74, 52, 42, .42), 0 16px 30px rgba(74, 52, 42, .14); }
+}

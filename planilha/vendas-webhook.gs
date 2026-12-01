@@ -51,7 +51,7 @@ function processar(e) {
     const linha = [
       d.compra_id, data(d.criado_em), data(d.pago_em), traduz(d.status), d.nome, d.email, d.whatsapp,
       d.cro, d.clinica, d.cpf_cnpj, d.combo, Number(d.creditos || 0), Number(d.valor || 0),
-      d.transacao_id || '', d.gateway === 'mercadopago' ? 'PIX Mercado Pago' : 'PIX manual',
+      d.transacao_id || '', forma(d),
       new Date(),
     ];
     const ids = aba.getLastRow() > 1 ? aba.getRange(2, 1, aba.getLastRow() - 1, 1).getValues().flat() : [];
@@ -149,4 +149,11 @@ function traduz(s) {
 }
 function resposta(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// "PIX Mercado Pago", "PIX manual", "Cartão de crédito (3x)" ou "Cartão de débito"
+function forma(d) {
+  if (d.forma === 'credit_card') return 'Cartão de crédito (' + (Number(d.parcelas) || 1) + 'x)';
+  if (d.forma === 'debit_card') return 'Cartão de débito';
+  return d.gateway === 'mercadopago' ? 'PIX Mercado Pago' : 'PIX manual';
 }

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './vitrine.css'
+import HeroiDemo from '../components/HeroiDemo.jsx'
 import { linkWhats } from '../lib/util.js'
 
 const WHATS_CLINICA = '14996772440'
@@ -43,6 +44,32 @@ export default function Vitrine() {
     return () => window.removeEventListener('scroll', f)
   }, [])
 
+  // parallax do herói: os balões seguem o mouse com suavidade
+  const heroiRef = useRef(null)
+  useEffect(() => {
+    const el = heroiRef.current
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    let alvoX = 0, alvoY = 0, x = 0, y = 0, raf = 0
+    const passo = () => {
+      x += (alvoX - x) * 0.08
+      y += (alvoY - y) * 0.08
+      el.style.setProperty('--mx', x.toFixed(4))
+      el.style.setProperty('--my', y.toFixed(4))
+      raf = Math.abs(alvoX - x) + Math.abs(alvoY - y) > 0.001 ? requestAnimationFrame(passo) : 0
+    }
+    const mover = (e) => {
+      const r = el.getBoundingClientRect()
+      alvoX = ((e.clientX - r.left) / r.width - 0.5) * 2
+      alvoY = ((e.clientY - r.top) / r.height - 0.5) * 2
+      if (!raf) raf = requestAnimationFrame(passo)
+    }
+    const sair = () => { alvoX = 0; alvoY = 0; if (!raf) raf = requestAnimationFrame(passo) }
+    el.addEventListener('pointermove', mover)
+    el.addEventListener('pointerleave', sair)
+    return () => { el.removeEventListener('pointermove', mover); el.removeEventListener('pointerleave', sair); cancelAnimationFrame(raf) }
+  }, [])
+
   return (
     <div className="vt">
       <header className="vt-topo">
@@ -67,7 +94,7 @@ export default function Vitrine() {
       </header>
 
       {/* ---------- herói ---------- */}
-      <section className="vt-heroi">
+      <section className="vt-heroi" ref={heroiRef}>
         <div className="vt-largura vt-heroi-grade">
           <div className="vt-heroi-texto">
             <span className="vt-selo"><span className="vt-ponto" /> Escaneamento intraoral para dentistas</span>
@@ -91,23 +118,7 @@ export default function Vitrine() {
             </ul>
           </div>
 
-          <div className="vt-heroi-arte" aria-hidden="true">
-            <div className="vt-orbita" />
-            <div className="vt-celular">
-              <div className="vt-cel-topo"><img src="./icon.svg" alt="" width="22" height="22" /><b>ORAL SCAN</b></div>
-              <div className="vt-cel-credito">
-                <small>Créditos disponíveis</small>
-                <strong>8</strong>
-                <span>Agendar escaneamento</span>
-              </div>
-              <div className="vt-cel-rotulo">Próximos escaneamentos</div>
-              <div className="vt-cel-item"><div className="vt-cel-data"><b>14</b><small>nov</small></div><div><b>Paciente · Prótese</b><small>09:00 · No seu consultório</small></div></div>
-              <div className="vt-cel-item"><div className="vt-cel-data"><b>18</b><small>nov</small></div><div><b>Paciente · Ortodontia</b><small>14:30 · Na sede</small></div></div>
-              <div className="vt-cel-abas"><i /><i /><i /><i /></div>
-            </div>
-            <div className="vt-flutua vt-flutua-1"><span className="vt-check">✓</span><div><b>Pagamento confirmado</b><small>Créditos liberados</small></div></div>
-            <div className="vt-flutua vt-flutua-2"><b>Horário reservado</b><small>Qui, 14 de nov · 09:00</small></div>
-          </div>
+          <HeroiDemo />
         </div>
       </section>
 

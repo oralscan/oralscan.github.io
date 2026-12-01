@@ -26,13 +26,23 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
     const compraId = pg.external_reference
     if (pg.status === 'approved') {
+      // registra como foi pago (PIX ou cartão, e em quantas parcelas) antes de liberar
+      const cartao = pg.payment_type_id === 'credit_card' || pg.payment_type_id === 'debit_card'
+      await admin.from('compras').update({
+        gateway: 'mercadopago',
+        forma_pagamento: cartao ? pg.payment_type_id : 'pix',
+        parcelas: cartao ? Number(pg.installments || 1) : 1,
+      }).eq('id', compraId).eq('status', 'pendente')
       const { error } = await admin.rpc('liberar_compra', { p_compra: compraId, p_transacao: String(pg.id) })
       if (error) console.error(error)
     } else if (pg.status === 'refunded' || pg.status === 'charged_back') {
       await admin.from('compras').update({ status: 'estornado' }).eq('id', compraId).eq('status', 'pago')
       await admin.from('creditos').update({ status: 'estornado' }).eq('compra_id', compraId).eq('status', 'disponivel')
-    } else if (pg.status === 'cancelled' || pg.status === 'rejected') {
-      await admin.from('compras').update({ status: 'cancelado' }).eq('id', compraId).eq('status', 'pendente')
+    } else if (pg.status === 'cancelled' && pg.payment_type_id === 'bank_transfer') {
+      // PIX expirado: a compra continua pendente (pode pagar com cartão ou gerar um PIX novo).
+      // Cartão recusado não muda nada: o dentista tenta de novo.
+      await admin.from('compras').update({ pix_copia_cola: null, pix_qr_base64: null, transacao_id: null })
+        .eq('id', compraId).eq('status', 'pendente').eq('transacao_id', String(pg.id))
     }
     return new Response('ok', { status: 200 })
   } catch (e) {

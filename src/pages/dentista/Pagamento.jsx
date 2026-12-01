@@ -8,6 +8,16 @@ import { moeda } from '../../lib/tempo.js'
 import { linkWhats, STATUS_COMPRA, plural } from '../../lib/util.js'
 import { pixEstatico } from '../../lib/pix.js'
 
+// Cartão só aparece depois de ativar o Mercado Pago (variável VITE_CARTAO_ATIVO=1 no repositório)
+const CARTAO_ATIVO = api.demo || import.meta.env.VITE_CARTAO_ATIVO === '1'
+
+const IconePix = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.6 16.8a2.9 2.9 0 0 1-2.1-.9l-3-3a.6.6 0 0 0-.8 0l-3 3a2.9 2.9 0 0 1-2.1.9H6l3.8 3.8a3 3 0 0 0 4.3 0l3.9-3.8zM6.6 7.2c.8 0 1.5.3 2.1.9l3 3c.2.2.6.2.8 0l3-3c.6-.6 1.3-.9 2.1-.9h.4l-3.9-3.8a3 3 0 0 0-4.3 0L6 7.2zm13.9 2.6-2.3-2.3h-.6c-.5 0-1 .2-1.4.6l-3 3a1.6 1.6 0 0 1-2.3 0l-3-3c-.4-.4-.9-.6-1.4-.6h-.8L3.4 9.8a3 3 0 0 0 0 4.3l2.3 2.3h.8c.5 0 1-.2 1.4-.6l3-3c.6-.6 1.7-.6 2.3 0l3 3c.4.4.9.6 1.4.6h.6l2.3-2.3a3 3 0 0 0 0-4.3z" /></svg>
+)
+const IconeCartao = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19M6.5 15h4" /></svg>
+)
+
 export default function Pagamento() {
   const { id } = useParams()
   const { perfil } = useSessao()
@@ -16,7 +26,22 @@ export default function Pagamento() {
   const [config, setConfig] = useState(null)
   const [pix, setPix] = useState(null) // { copia, imagem, manual }
   const [erro, setErro] = useState('')
+  const [forma, setForma] = useState('pix') // 'pix' | 'cartao'
+  const [abrindo, setAbrindo] = useState(false)
   const gerado = useRef(false)
+
+  async function pagarCartao() {
+    setAbrindo(true)
+    try {
+      const link = await api.linkCartao(compra.id)
+      if (api.demo) {
+        setCompra(await api.compra(compra.id)); avisar('Pagamento confirmado! Créditos liberados.')
+        setAbrindo(false)
+      } else {
+        window.location.href = link // página segura do Mercado Pago; volta para esta tela depois
+      }
+    } catch (e) { avisar(e.message, 'erro'); setAbrindo(false) }
+  }
 
   useEffect(() => {
     let vivo = true
@@ -86,7 +111,7 @@ export default function Pagamento() {
   return (
     <div className="cartao pilha" style={{ maxWidth: 520, margin: '0 auto' }}>
       <div className="linha-entre">
-        <h1 style={{ margin: 0 }}>Pagamento PIX</h1>
+        <h1 style={{ margin: 0 }}>Pagamento</h1>
         <Selo cor="amarelo">Aguardando pagamento</Selo>
       </div>
       <dl className="resumo">
@@ -94,9 +119,27 @@ export default function Pagamento() {
         <dt>Créditos</dt><dd>{compra.qtd_creditos}</dd>
         <dt>Valor</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(compra.valor)}</dd>
       </dl>
-      {erro && <div className="alerta alerta-erro">{erro}</div>}
-      {!pix && !erro && <Carregando texto="Gerando QR Code…" />}
-      {pix && (
+      {CARTAO_ATIVO && <div className="formas-pagamento" role="tablist" aria-label="Forma de pagamento">
+        <button type="button" role="tab" aria-selected={forma === 'pix'} className={forma === 'pix' ? 'on' : ''} onClick={() => setForma('pix')}>
+          <IconePix /><span><b>PIX</b><small>Liberação na hora</small></span>
+        </button>
+        <button type="button" role="tab" aria-selected={forma === 'cartao'} className={forma === 'cartao' ? 'on' : ''} onClick={() => setForma('cartao')}>
+          <IconeCartao /><span><b>Cartão de crédito</b><small>Em até 12x</small></span>
+        </button>
+      </div>}
+      {forma === 'cartao' && (
+        <div className="pilha">
+          <ul className="lista-cartao pequeno">
+            <li>À vista no crédito ou débito, ou em até <strong>12x</strong> no crédito (o parcelamento tem os juros do cartão).</li>
+            <li>Você digita o cartão no <strong>ambiente seguro do Mercado Pago</strong>: os dados não passam pelo app.</li>
+            <li>Aprovado o pagamento, os créditos entram na hora e você volta para cá.</li>
+          </ul>
+          <button className="btn btn-primario" disabled={abrindo} onClick={pagarCartao}>{abrindo ? 'Abrindo pagamento seguro…' : `Pagar ${moeda(compra.valor)} com cartão`}</button>
+        </div>
+      )}
+      {forma === 'pix' && erro && <div className="alerta alerta-erro">{erro}</div>}
+      {forma === 'pix' && !pix && !erro && <Carregando texto="Gerando QR Code…" />}
+      {forma === 'pix' && pix && (
         <>
           <img className="pix-qr" src={pix.imagem} alt="QR Code PIX" />
           <div className="copia-cola">{pix.copia}</div>

@@ -6,12 +6,30 @@ import { hoje, dataCurta, dataYmdBR } from '../../lib/tempo.js'
 import { moeda } from '../../lib/tempo.js'
 import { MODALIDADE, precoAtual, STATUS_COMPRA, plural } from '../../lib/util.js'
 import { BotaoNota } from './Inicio.jsx'
+import { useSessao } from '../../App.jsx'
+import { CamposEssenciais, perfilCompleto } from '../Acesso.jsx'
+
+const CARTAO_ATIVO = api.demo || import.meta.env.VITE_CARTAO_ATIVO === '1'
 
 export default function Combos() {
   const avisar = useAviso()
   const nav = useNavigate()
+  const { perfil, recarregarPerfil } = useSessao()
   const [escolhido, setEscolhido] = useState(null)
   const [enviando, setEnviando] = useState(false)
+  // 1ª compra: pede só os dados que o Google não fornece (vão junto com a venda para a planilha)
+  const faltaDados = !perfilCompleto(perfil)
+  const [dados1, setDados1] = useState(null)
+  const [aceite, setAceite] = useState(false)
+  const [contato, setContato] = useState(false)
+  const abrir = (c) => {
+    if (faltaDados) {
+      setDados1({ ...perfil, cro_uf: perfil?.cro_uf || 'SP' })
+      setAceite(!!perfil?.consentimento_lgpd)
+      setContato(!!perfil?.aceita_contato)
+    }
+    setEscolhido(c)
+  }
   const { dados, carregando } = useDados(async () => {
     const [combos, compras] = await Promise.all([api.combos(), api.minhasCompras()])
     return { combos: combos.filter((c) => c.ativo), compras }
@@ -19,9 +37,20 @@ export default function Combos() {
   if (carregando || !dados) return <Carregando />
   const hj = hoje()
 
-  async function comprar() {
+  async function comprar(e) {
+    e?.preventDefault()
+    if (faltaDados && !aceite) return avisar('Para continuar, aceite a política de privacidade.', 'erro')
     setEnviando(true)
     try {
+      if (faltaDados) {
+        await api.salvarPerfil({
+          ...dados1,
+          nome: dados1.nome.trim(),
+          consentimento_lgpd: perfil?.consentimento_lgpd || new Date().toISOString(),
+          aceita_contato: contato,
+        })
+        await recarregarPerfil()
+      }
       const c = await api.criarCompra(escolhido.id)
       nav(`/compra/${c.id}`)
     } catch (e) { avisar(e.message, 'erro') } finally { setEnviando(false) }
@@ -31,7 +60,7 @@ export default function Combos() {
     <div className="pilha">
       <div>
         <h1>Combos de escaneamento</h1>
-        <p className="suave">Compre créditos e agende quando precisar. Pagamento por PIX com liberação automática.</p>
+        <p className="suave">Compre créditos e agende quando precisar. {CARTAO_ATIVO ? 'Pague por PIX ou cartão de crédito em até 12x.' : 'Pagamento por PIX com liberação dos créditos.'}</p>
       </div>
       {dados.combos.length === 0 ? <div className="cartao"><Vazio titulo="Nenhum combo disponível no momento" /></div> : (
         <div className="grade">
@@ -51,7 +80,7 @@ export default function Combos() {
                   {promo && c.promocao_ate && <li>Promoção até {dataYmdBR(c.promocao_ate)}</li>}
                 </ul>
                 {c.condicoes && <div className="pequeno suave">{c.condicoes}</div>}
-                <button className="btn btn-primario mt" onClick={() => setEscolhido({ ...c, valor: preco })}>Comprar</button>
+                <button className="btn btn-primario mt" onClick={() => abrir({ ...c, valor: preco })}>Comprar</button>
               </div>
             )
           })}
@@ -83,9 +112,9 @@ export default function Combos() {
         </div>
       )}
 
-      <Modal titulo="Resumo da compra" aberto={!!escolhido} fechar={() => setEscolhido(null)}>
+      <Modal titulo="Resumo da compra" aberto={!!escolhido} fechar={() => setEscolhido(null)} largura={faltaDados ? 640 : 520}>
         {escolhido && (
-          <div className="pilha">
+          <form className="pilha" onSubmit={comprar}>
             <dl className="resumo">
               <dt>Combo</dt><dd>{escolhido.nome}</dd>
               <dt>Escaneamentos</dt><dd>{escolhido.qtd_creditos}</dd>
@@ -93,9 +122,28 @@ export default function Combos() {
               <dt>Atendimento</dt><dd>{MODALIDADE[escolhido.modalidade]}</dd>
               <dt>Total</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(escolhido.valor)}</dd>
             </dl>
-            <div className="alerta alerta-info pequeno">Os créditos são liberados automaticamente assim que o pagamento PIX for confirmado.</div>
-            <button className="btn btn-primario" disabled={enviando} onClick={comprar}>{enviando ? 'Gerando…' : 'Gerar PIX'}</button>
-          </div>
+            {faltaDados && dados1 && (
+              <div className="pilha">
+                <div className="dados-essenciais">
+                  <strong>Só na primeira compra</strong>
+                  <div className="pequeno">Precisamos destes dados para emitir a nota fiscal e confirmar seus agendamentos. Da próxima vez, é direto para o pagamento.</div>
+                </div>
+                <CamposEssenciais p={dados1} set={setDados1} />
+                <div className="aceites">
+                  <label className="check">
+                    <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+                    <span><strong>Obrigatório:</strong> li e aceito a <Link to="/privacidade" target="_blank">política de privacidade</Link> e autorizo o tratamento dos meus dados e dos dados dos pacientes que eu informar para agendar e realizar os escaneamentos, emitir nota fiscal e enviar avisos sobre os meus atendimentos (LGPD).</span>
+                  </label>
+                  <label className="check">
+                    <input type="checkbox" checked={contato} onChange={(e) => setContato(e.target.checked)} />
+                    <span><strong>Opcional:</strong> quero receber novidades, ofertas e convites da Oral Scan por WhatsApp e e-mail.</span>
+                  </label>
+                </div>
+              </div>
+            )}
+            <div className="alerta alerta-info pequeno">{CARTAO_ATIVO ? 'Na próxima tela você escolhe PIX ou cartão de crédito (até 12x). ' : ''}Os créditos são liberados assim que o pagamento for confirmado.</div>
+            <button className="btn btn-primario" disabled={enviando}>{enviando ? 'Abrindo…' : faltaDados ? 'Salvar dados e ir para o pagamento' : 'Ir para o pagamento'}</button>
+          </form>
         )}
       </Modal>
     </div>

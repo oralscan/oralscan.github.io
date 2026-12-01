@@ -29,6 +29,13 @@ export function criarApiSupabase(url, chave) {
     async entrar(email, senha) {
       ok(await sb.auth.signInWithPassword({ email, password: senha }))
     },
+    // login com a conta Google: o Supabase devolve para esta mesma página já logado
+    async entrarGoogle() {
+      ok(await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } },
+      }))
+    },
     async cadastrar(dados, senha) {
       const { email, ...meta } = dados
       const r = ok(await sb.auth.signUp({
@@ -98,6 +105,16 @@ export function criarApiSupabase(url, chave) {
         return { erro: msg }
       }
       return data
+    },
+    // cartão: devolve o link do Checkout do Mercado Pago (o cartão é digitado lá)
+    async linkCartao(compraId) {
+      const { data, error } = await sb.functions.invoke('cartao-criar', { body: { compra_id: compraId, origem: location.origin + location.pathname } })
+      if (error) {
+        let msg = error.message
+        try { msg = (await error.context.json()).erro || msg } catch { /* sem corpo */ }
+        throw new Error(msg)
+      }
+      return data.link
     },
     async urlNota(path) {
       return ok(await sb.storage.from('notas').createSignedUrl(path, 120)).signedUrl

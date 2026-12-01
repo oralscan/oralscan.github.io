@@ -153,12 +153,23 @@ export function criarApiDemo() {
       if (!u) throw new Error('E-mail ou senha incorretos.')
       db.sessao = u.id; salvar(); setTimeout(notifica, 0)
     }),
+    // simula o "Continuar com Google": entra (ou cria) um dentista só com nome e e-mail
+    entrarGoogle: () => run(() => {
+      const email = 'dr.lucas.google@gmail.com'
+      let u = db.usuarios.find((x) => x.email === email)
+      if (!u) {
+        u = { id: uid(), email, senha: null }
+        db.usuarios.push(u)
+        db.perfis.push({ id: u.id, papel: 'dentista', ativo: true, nome: 'Dr. Lucas Andrade', email, cro: '', cro_uf: '', cpf_cnpj: '', clinica: '', telefone: '', whatsapp: '', endereco: '', bairro: '', cidade: '', cep: '', consentimento_lgpd: null, criado_em: new Date().toISOString() })
+      }
+      db.sessao = u.id; salvar(); setTimeout(notifica, 0)
+    }),
     cadastrar: (dados, senha) => run(() => {
       if (db.usuarios.some((u) => u.email === dados.email)) throw new Error('Este e-mail já tem cadastro.')
       if (String(senha).length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.')
       const id = uid()
       db.usuarios.push({ id, email: dados.email, senha })
-      db.perfis.push({ id, papel: 'dentista', ativo: true, ...dados, consentimento_lgpd: new Date().toISOString(), criado_em: new Date().toISOString() })
+      db.perfis.push({ id, papel: 'dentista', ativo: true, cro: '', cro_uf: '', cpf_cnpj: '', clinica: '', telefone: '', whatsapp: '', endereco: '', bairro: '', cidade: '', cep: '', ...dados, consentimento_lgpd: null, criado_em: new Date().toISOString() })
       db.sessao = id; salvar(); setTimeout(notifica, 0)
       return { precisaConfirmar: false }
     }),
@@ -257,6 +268,13 @@ export function criarApiDemo() {
     }),
     // só no demo: simula o webhook do Mercado Pago confirmando o pagamento
     simularPagamento: (compraId) => run(() => liberar(db, compraId, 'DEMO-PIX-' + Date.now())),
+    // demo: simula o Checkout do Mercado Pago aprovando um cartão em 3x
+    linkCartao: (compraId) => run(() => {
+      const c = db.compras.find((x) => x.id === compraId)
+      c.gateway = 'demo'; c.forma_pagamento = 'credit_card'; c.parcelas = 3
+      liberar(db, compraId, 'DEMO-CARTAO-' + Date.now())
+      return `${location.pathname}${location.search}#/compra/${compraId}`
+    }),
     urlNota: async () => 'data:text/plain;charset=utf-8,' + encodeURIComponent('Nota fiscal de demonstração – Oral Scan'),
 
     agendamentos: ({ de, ate } = {}) => run(() => {

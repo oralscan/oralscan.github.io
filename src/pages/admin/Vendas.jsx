@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { api } from '../../lib/api.js'
 import { Campo, Carregando, Kpi, Modal, Selo, useAviso, useDados, Vazio } from '../../components/ui.jsx'
 import { hoje, somaDias, dataCurta, dataHoraCurta, diaSemana, moeda, ymd } from '../../lib/tempo.js'
-import { STATUS_COMPRA, plural } from '../../lib/util.js'
+import { STATUS_COMPRA, plural, formaPagamento } from '../../lib/util.js'
 import { exportarExcel, exportarPdf } from '../../lib/exportar.js'
 import { ModalAvisoWhats } from '../../components/admin.jsx'
 
@@ -84,7 +84,7 @@ export default function Vendas() {
       Vendas: filtradas.map((c) => ({
         'Data da compra': dataHoraCurta(c.criado_em), Comprador: c.dentista?.nome, 'E-mail': c.dentista?.email, Combo: c.combo_nome,
         Créditos: c.qtd_creditos, 'Valor (R$)': Number(c.valor), Status: STATUS_COMPRA[c.status].rotulo,
-        'Pago em': c.pago_em ? dataHoraCurta(c.pago_em) : '', 'ID transação': c.transacao_id || '', Gateway: c.gateway, 'NF anexada': c.nf_path ? 'Sim' : 'Não',
+        'Pago em': c.pago_em ? dataHoraCurta(c.pago_em) : '', 'ID transação': c.transacao_id || '', Forma: formaPagamento(c), 'NF anexada': c.nf_path ? 'Sim' : 'Não',
       })),
       'Por combo': Object.entries(porCombo).map(([nome, x]) => ({ Combo: nome, Vendas: x.n, 'Faturamento (R$)': x.v })),
       Resumo: [
@@ -156,7 +156,7 @@ export default function Vendas() {
                   <td>{c.combo_nome}<div className="suave pequeno">{plural(c.qtd_creditos, 'crédito', 'créditos')}</div></td>
                   <td className="num">{moeda(c.valor)}</td>
                   <td><Selo cor={STATUS_COMPRA[c.status].cor}>{STATUS_COMPRA[c.status].rotulo}</Selo>{c.pago_em && <div className="suave pequeno">pago {dataHoraCurta(c.pago_em)}</div>}</td>
-                  <td className="pequeno">{c.transacao_id || '—'}<div className="suave">{c.gateway}{c.nf_path ? ' · NF ✓' : ''}</div></td>
+                  <td className="pequeno">{c.transacao_id || '—'}<div className="suave">{formaPagamento(c)}{c.nf_path ? ' · NF ✓' : ''}</div></td>
                   <td className="num nao-imprimir">
                     <div className="linha" style={{ justifyContent: 'flex-end' }}>
                       {c.status === 'pendente' && <button className="btn btn-pequeno" onClick={() => setAcao({ tipo: 'liberar', c })}>Confirmar pgto.</button>}

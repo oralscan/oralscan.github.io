@@ -664,3 +664,64 @@ end $$;
 drop trigger if exists registra_aceite_contato on public.perfis;
 create trigger registra_aceite_contato before update on public.perfis
   for each row execute function public.registra_aceite_contato();
+
+-- =====================================================================
+-- LOGIN COM GOOGLE (sem questionário de cadastro)
+-- Rode uma vez no SQL Editor do Supabase. Também já está no fim do schema.sql.
+--
+-- O Google só fornece nome, e-mail e foto. O perfil nasce com isso e os dados
+-- profissionais (WhatsApp, CRO, CPF/CNPJ, clínica) e o aceite LGPD são pedidos
+-- na primeira compra. A planilha recebe o lead na hora (aba Dentistas) e a
+-- linha é completada quando o dentista preenche os dados.
+-- =====================================================================
+create or replace function public.novo_usuario() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+begin
+  insert into perfis (id, nome, cro, cro_uf, cpf_cnpj, clinica, telefone, whatsapp, email,
+                      endereco, bairro, cidade, cep, consentimento_lgpd, papel, aceita_contato, aceita_contato_em)
+  values (new.id,
+          -- cadastro por e-mail manda "nome"; o Google manda "full_name" / "name"
+          coalesce(nullif(m->>'nome',''), nullif(m->>'full_name',''), nullif(m->>'name',''), ''),
+          coalesce(m->>'cro',''), coalesce(m->>'cro_uf',''),
+          coalesce(m->>'cpf_cnpj',''), coalesce(m->>'clinica',''), coalesce(m->>'telefone',''),
+          coalesce(m->>'whatsapp',''), new.email, coalesce(m->>'endereco',''),
+          coalesce(m->>'bairro',''), coalesce(m->>'cidade',''), coalesce(m->>'cep',''),
+          case when (m->>'consentimento') = 'true' then now() end,
+          case when exists (select 1 from admins_convidados where lower(email) = lower(new.email)) then 'admin' else 'dentista' end,
+          coalesce((m->>'aceita_contato') = 'true', false),
+          case when (m->>'aceita_contato') = 'true' then now() end)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+-- =====================================================================
+-- PAGAMENTO POR CARTÃO (Checkout Pro do Mercado Pago)
+-- Rode uma vez no SQL Editor. Também está no fim do schema.sql.
+-- Guarda como cada compra foi paga e manda isso para a planilha (coluna "Forma").
+-- =====================================================================
+alter table public.compras add column if not exists forma_pagamento text not null default 'pix';
+alter table public.compras add column if not exists parcelas int not null default 1;
+
+create or replace function public.enviar_venda_planilha() returns trigger
+language plpgsql security definer set search_path = public, extensions as $fn$
+declare i integracoes%rowtype; p perfis%rowtype;
+begin
+  select * into i from integracoes where id = 1;
+  if i.planilha_url is null or i.planilha_url = '' then return new; end if;
+  select * into p from perfis where id = new.dentista_id;
+  perform net.http_post(
+    url := i.planilha_url,
+    body := jsonb_build_object(
+      'token', i.planilha_token, 'compra_id', new.id, 'criado_em', new.criado_em, 'pago_em', new.pago_em,
+      'status', new.status, 'nome', p.nome, 'email', p.email, 'whatsapp', p.whatsapp, 'cro', p.cro || '/' || p.cro_uf,
+      'clinica', p.clinica, 'cpf_cnpj', p.cpf_cnpj, 'combo', new.combo_nome, 'creditos', new.qtd_creditos,
+      'valor', new.valor, 'transacao_id', new.transacao_id, 'gateway', new.gateway,
+      'forma', new.forma_pagamento, 'parcelas', new.parcelas),
+    headers := '{"Content-Type": "application/json"}'::jsonb,
+    timeout_milliseconds := 10000
+  );
+  return new;
+exception when others then
+  return new; -- nunca bloquear a venda por falha na planilha
+end $fn$;

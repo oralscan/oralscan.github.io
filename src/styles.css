@@ -388,3 +388,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .dica-ok { color: var(--verde); font-weight: 600; }
 .dica-aviso { color: var(--amarelo); font-weight: 600; }
 .aceites { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: #fbf7f4; border: 1px solid var(--borda); border-radius: 14px; }
+
+/* login com Google */
+.btn-google { gap: 10px; min-height: 50px; font-size: .98rem; background: #fff; border-color: #dadce0; color: #3c4043; box-shadow: 0 1px 2px rgba(60, 64, 67, .12); }
+@media (hover: hover) { .btn-google:hover { background: #f8faff; border-color: #c6dafc; box-shadow: 0 2px 8px rgba(66, 133, 244, .18); } }
+.separador-ou { display: flex; align-items: center; gap: 12px; color: var(--suave); font-size: .82rem; }
+.separador-ou::before, .separador-ou::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
+.dados-essenciais { background: var(--primaria-clara); border-radius: 14px; padding: 14px 16px; }
+
+/* escolha da forma de pagamento */
+.formas-pagamento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.formas-pagamento button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--borda); background: var(--superficie); color: var(--texto); cursor: pointer; font: inherit; transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+.formas-pagamento button b { display: block; font-size: .95rem; }
+.formas-pagamento button small { color: var(--suave); font-size: .78rem; }
+.formas-pagamento button svg { flex-shrink: 0; color: var(--suave); }
+.formas-pagamento button.on { border-color: var(--primaria); background: var(--primaria-clara); box-shadow: 0 6px 16px -10px rgba(29, 111, 116, .6); }
+.formas-pagamento button.on svg { color: var(--primaria); }
+@media (hover: hover) { .formas-pagamento button:not(.on):hover { border-color: rgba(29, 111, 116, .4); } }
+.lista-cartao { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--suave); }
+.lista-cartao strong { color: var(--texto); }
