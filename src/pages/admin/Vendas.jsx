@@ -32,6 +32,7 @@ export default function Vendas() {
   const [cliente, setCliente] = useState('')
   const [status, setStatus] = useState('')
   const [acao, setAcao] = useState(null)
+  const [comoPagou, setComoPagou] = useState({ forma: 'pix', parcelas: 1 })
   const [aviso, setAviso] = useState(null)
   const oferecerAviso = (tipo, c, titulo) => setAviso({ numero: c.dentista?.whatsapp || c.dentista?.telefone, titulo, texto: msgCompra(tipo, c) })
   const arquivo = useRef(null)
@@ -65,7 +66,7 @@ export default function Vendas() {
   async function executar() {
     const { tipo, c } = acao
     try {
-      if (tipo === 'liberar') await api.liberarCompra(c.id)
+      if (tipo === 'liberar') await api.liberarCompra(c.id, comoPagou.forma, Number(comoPagou.parcelas))
       if (tipo === 'estornar') await api.estornarCompra(c.id)
       if (tipo === 'cancelar') await api.cancelarCompra(c.id)
       const titulo = { liberar: 'Pagamento confirmado e créditos liberados.', estornar: 'Estorno registrado; créditos não usados foram cancelados.', cancelar: 'Compra cancelada.' }[tipo]
@@ -159,7 +160,7 @@ export default function Vendas() {
                   <td className="pequeno">{c.transacao_id || '—'}<div className="suave">{formaPagamento(c)}{c.nf_path ? ' · NF ✓' : ''}</div></td>
                   <td className="num nao-imprimir">
                     <div className="linha" style={{ justifyContent: 'flex-end' }}>
-                      {c.status === 'pendente' && <button className="btn btn-pequeno" onClick={() => setAcao({ tipo: 'liberar', c })}>Confirmar pgto.</button>}
+                      {c.status === 'pendente' && <button className="btn btn-pequeno" onClick={() => { setComoPagou({ forma: 'pix', parcelas: 1 }); setAcao({ tipo: 'liberar', c }) }}>Confirmar pgto.</button>}
                       {c.status === 'pendente' && <button className="btn btn-pequeno" onClick={() => setAcao({ tipo: 'cancelar', c })}>Cancelar</button>}
                       {c.status === 'pago' && <button className="btn btn-pequeno" onClick={() => setAcao({ tipo: 'nf', c })}>{c.nf_path ? 'Trocar NF' : 'Anexar NF'}</button>}
                       {c.status === 'pago' && <button className="btn btn-pequeno btn-perigo" onClick={() => setAcao({ tipo: 'estornar', c })}>Estornar</button>}
@@ -176,7 +177,27 @@ export default function Vendas() {
         {acao && (
           <div className="pilha">
             <p><strong>{acao.c.dentista?.nome}</strong> · {acao.c.combo_nome} · {moeda(acao.c.valor)}</p>
-            {acao.tipo === 'liberar' && <div className="alerta alerta-aviso">Confirme somente depois de ver o PIX no extrato. {acao.c.qtd_creditos === 1 ? 'O crédito será liberado' : `Os ${acao.c.qtd_creditos} créditos serão liberados`} na hora. (Com o Mercado Pago configurado isso acontece sozinho.)</div>}
+            {acao.tipo === 'liberar' && (
+              <>
+                <div className="linha" style={{ alignItems: 'flex-end' }}>
+                  <Campo rotulo="Como foi pago?">
+                    <select value={comoPagou.forma} onChange={(e) => setComoPagou({ ...comoPagou, forma: e.target.value })}>
+                      <option value="pix">PIX</option>
+                      <option value="credit_card">Maquininha · crédito</option>
+                      <option value="debit_card">Maquininha · débito</option>
+                    </select>
+                  </Campo>
+                  {comoPagou.forma === 'credit_card' && (
+                    <Campo rotulo="Parcelas">
+                      <select value={comoPagou.parcelas} onChange={(e) => setComoPagou({ ...comoPagou, parcelas: e.target.value })}>
+                        {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{i === 0 ? 'À vista' : `${i + 1}x`}</option>)}
+                      </select>
+                    </Campo>
+                  )}
+                </div>
+                <div className="alerta alerta-aviso">Confirme somente depois de ver {comoPagou.forma === 'pix' ? 'o PIX no extrato' : 'a transação aprovada na maquininha'}. {acao.c.qtd_creditos === 1 ? 'O crédito será liberado' : `Os ${acao.c.qtd_creditos} créditos serão liberados`} na hora.</div>
+              </>
+            )}
             {acao.tipo === 'estornar' && <div className="alerta alerta-aviso">Registra o estorno e cancela os créditos ainda não usados. A devolução do dinheiro deve ser feita no banco/Mercado Pago.</div>}
             {acao.tipo === 'cancelar' && <p>Cancelar esta compra pendente?</p>}
             {acao.tipo === 'nf' ? (

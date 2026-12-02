@@ -52,7 +52,7 @@ export default function Inicio() {
       {pendentes.length > 0 && (
         <div className="alerta alerta-aviso">
           Você tem {plural(pendentes.length, 'compra', 'compras')} aguardando pagamento.{' '}
-          <Link to={`/compra/${pendentes[0].id}`}><strong>Ver PIX</strong></Link>
+          <Link to={`/compra/${pendentes[0].id}`}><strong>Ver pagamento</strong></Link>
         </div>
       )}
 

@@ -152,7 +152,13 @@ export function criarApiSupabase(url, chave) {
       ok(await sb.from('bloqueios').insert({ ...b, criado_por: user.id }))
     },
     async excluirBloqueio(id) { ok(await sb.from('bloqueios').delete().eq('id', id)) },
-    async liberarCompra(id) { ok(await sb.rpc('liberar_compra', { p_compra: id, p_transacao: null })) },
+    // forma: 'pix' | 'credit_card' | 'debit_card' (cartão = maquininha da clínica)
+    async liberarCompra(id, forma = 'pix', parcelas = 1) {
+      if (forma !== 'pix') {
+        ok(await sb.from('compras').update({ gateway: 'maquininha', forma_pagamento: forma, parcelas: forma === 'credit_card' ? parcelas : 1 }).eq('id', id).eq('status', 'pendente'))
+      }
+      ok(await sb.rpc('liberar_compra', { p_compra: id, p_transacao: null }))
+    },
     async estornarCompra(id) { ok(await sb.rpc('estornar_compra', { p_compra: id })) },
     async cancelarCompra(id) { ok(await sb.from('compras').update({ status: 'cancelado' }).eq('id', id).eq('status', 'pendente')) },
     async mudarStatus(id, status) { ok(await sb.rpc('mudar_status_agendamento', { p_id: id, p_status: status })) },

@@ -116,6 +116,7 @@ export function baixarArquivo(nome, conteudo, tipo = 'text/plain') {
 
 // como a compra foi paga, em texto
 export function formaPagamento(c) {
+  if (c?.gateway === 'maquininha') return c.forma_pagamento === 'debit_card' ? 'Maquininha · débito' : `Maquininha · crédito ${c.parcelas || 1}x`
   if (c?.forma_pagamento === 'credit_card') return `Cartão de crédito (${c.parcelas || 1}x)`
   if (c?.forma_pagamento === 'debit_card') return 'Cartão de débito'
   if (c?.status !== 'pago') return '—'

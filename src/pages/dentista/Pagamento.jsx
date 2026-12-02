@@ -8,8 +8,13 @@ import { moeda } from '../../lib/tempo.js'
 import { linkWhats, STATUS_COMPRA, plural } from '../../lib/util.js'
 import { pixEstatico } from '../../lib/pix.js'
 
-// Cartão só aparece depois de ativar o Mercado Pago (variável VITE_CARTAO_ATIVO=1 no repositório)
-const CARTAO_ATIVO = api.demo || import.meta.env.VITE_CARTAO_ATIVO === '1'
+// Cartão online só aparece depois de ativar o Mercado Pago (variável VITE_CARTAO_ATIVO=1 no repositório).
+// Sem ele, o cartão é presencial na maquininha da clínica (a clínica confirma o pagamento no painel).
+const CARTAO_ATIVO = import.meta.env.VITE_CARTAO_ATIVO === '1' // cartão online (Mercado Pago) desligado: cartão só presencial, liberado pela clínica
+const WHATS_CLINICA = '14996772440' // usado se o WhatsApp não estiver nas Configurações
+const IconeMaquina = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><rect x="8.5" y="5.5" width="7" height="4" rx="1" /><path d="M9 13h.01M12 13h.01M15 13h.01M9 16h.01M12 16h.01M15 16h.01M9 19h6" /></svg>
+)
 
 const IconePix = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.6 16.8a2.9 2.9 0 0 1-2.1-.9l-3-3a.6.6 0 0 0-.8 0l-3 3a2.9 2.9 0 0 1-2.1.9H6l3.8 3.8a3 3 0 0 0 4.3 0l3.9-3.8zM6.6 7.2c.8 0 1.5.3 2.1.9l3 3c.2.2.6.2.8 0l3-3c.6-.6 1.3-.9 2.1-.9h.4l-3.9-3.8a3 3 0 0 0-4.3 0L6 7.2zm13.9 2.6-2.3-2.3h-.6c-.5 0-1 .2-1.4.6l-3 3a1.6 1.6 0 0 1-2.3 0l-3-3c-.4-.4-.9-.6-1.4-.6h-.8L3.4 9.8a3 3 0 0 0 0 4.3l2.3 2.3h.8c.5 0 1-.2 1.4-.6l3-3c.6-.6 1.7-.6 2.3 0l3 3c.4.4.9.6 1.4.6h.6l2.3-2.3a3 3 0 0 0 0-4.3z" /></svg>
@@ -117,6 +122,10 @@ export default function Pagamento() {
   }
 
   const textoWhats = `Olá! Fiz o PIX de ${moeda(compra.valor)} referente ao ${compra.combo_nome} no app Oral Scan (compra ${compra.id.slice(0, 8)}). Segue o comprovante. — ${perfil?.nome}`
+  const whats = config?.whatsapp_clinica || WHATS_CLINICA
+  const ref = `${compra.combo_nome} (${moeda(compra.valor)}, compra ${compra.id.slice(0, 8)})`
+  const textoMaquina = `Olá, Dra. Tamires! Quero pagar no cartão, na maquininha, o ${ref} do app Oral Scan. Como combinamos? — ${perfil?.nome}`
+  const textoParcelar = `Olá, Dra. Tamires! Quero parcelar no cartão o ${ref} do app Oral Scan. Em quantas vezes consigo? — ${perfil?.nome}`
 
   return (
     <div className="cartao pilha" style={{ maxWidth: 520, margin: '0 auto' }}>
@@ -129,14 +138,31 @@ export default function Pagamento() {
         {compra.tipo === 'adicional' ? <><dt>Referente a</dt><dd>Agendamento com produtos impressos</dd></> : <><dt>Créditos</dt><dd>{compra.qtd_creditos}</dd></>}
         <dt>Valor</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(compra.valor)}</dd>
       </dl>
-      {CARTAO_ATIVO && <div className="formas-pagamento" role="tablist" aria-label="Forma de pagamento">
+      <div className={`formas-pagamento ${CARTAO_ATIVO ? 'tres' : ''}`} role="tablist" aria-label="Forma de pagamento">
         <button type="button" role="tab" aria-selected={forma === 'pix'} className={forma === 'pix' ? 'on' : ''} onClick={() => setForma('pix')}>
           <IconePix /><span><b>PIX</b><small>Liberação na hora</small></span>
         </button>
-        <button type="button" role="tab" aria-selected={forma === 'cartao'} className={forma === 'cartao' ? 'on' : ''} onClick={() => setForma('cartao')}>
-          <IconeCartao /><span><b>Cartão de crédito</b><small>Em até 12x</small></span>
+        {CARTAO_ATIVO && <button type="button" role="tab" aria-selected={forma === 'cartao'} className={forma === 'cartao' ? 'on' : ''} onClick={() => setForma('cartao')}>
+          <IconeCartao /><span><b>Cartão online</b><small>Em até 12x</small></span>
+        </button>}
+        <button type="button" role="tab" aria-selected={forma === 'maquina'} className={forma === 'maquina' ? 'on' : ''} onClick={() => setForma('maquina')}>
+          <IconeMaquina /><span><b>Cartão na maquininha</b><small>Presencial</small></span>
         </button>
-      </div>}
+      </div>
+      {forma === 'maquina' && (
+        <div className="pilha">
+          <ul className="lista-cartao pequeno">
+            <li>Pague <strong>presencialmente</strong> na maquininha da clínica, no crédito ou no débito.</li>
+            <li>Pode ser na clínica ou no dia do seu atendimento. Combine com a Dra. Tamires pelo WhatsApp.</li>
+            <li>Os créditos são liberados assim que a clínica confirmar o pagamento. Esta compra fica guardada em <strong>Minhas compras</strong>.</li>
+          </ul>
+          <a className="btn btn-primario" href={linkWhats(whats, textoMaquina)} target="_blank" rel="noopener">Combinar pagamento na maquininha</a>
+          <div className="alerta alerta-info pequeno">
+            <strong>Quer parcelar?</strong> Fale com a Dra. Tamires pelo WhatsApp e ela informa as condições.
+            <div style={{ marginTop: 10 }}><a className="btn btn-whats btn-pequeno" href={linkWhats(whats, textoParcelar)} target="_blank" rel="noopener">Falar sobre parcelamento</a></div>
+          </div>
+        </div>
+      )}
       {forma === 'cartao' && (
         <div className="pilha">
           <ul className="lista-cartao pequeno">

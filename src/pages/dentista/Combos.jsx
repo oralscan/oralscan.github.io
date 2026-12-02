@@ -9,7 +9,7 @@ import { BotaoNota } from './Inicio.jsx'
 import { useSessao } from '../../App.jsx'
 import { CamposEssenciais, perfilCompleto } from '../Acesso.jsx'
 
-const CARTAO_ATIVO = api.demo || import.meta.env.VITE_CARTAO_ATIVO === '1'
+const CARTAO_ATIVO = import.meta.env.VITE_CARTAO_ATIVO === '1' // cartão online (Mercado Pago) desligado: cartão só presencial, liberado pela clínica
 
 export default function Combos() {
   const avisar = useAviso()
@@ -61,7 +61,7 @@ export default function Combos() {
     <div className="pilha">
       <div>
         <h1>Combos e preços</h1>
-        <p className="suave">Compre créditos e agende quando precisar. {CARTAO_ATIVO ? 'Pague por PIX ou cartão de crédito em até 12x.' : 'Pagamento por PIX com liberação dos créditos.'}</p>
+        <p className="suave">Compre créditos e agende quando precisar. {CARTAO_ATIVO ? 'Pague por PIX ou cartão de crédito em até 12x.' : 'Pague por PIX ou com cartão na maquininha, presencialmente.'}</p>
       </div>
       {dados.combos.length === 0 ? <div className="cartao"><Vazio titulo="Nenhum combo disponível no momento" /></div> : (
         ['scanner', 'scanner_relatorio', 'relatorio'].map((tipo) => {
@@ -160,7 +160,7 @@ export default function Combos() {
                 </div>
               </div>
             )}
-            <div className="alerta alerta-info pequeno">{CARTAO_ATIVO ? 'Na próxima tela você escolhe PIX ou cartão de crédito (até 12x). ' : ''}Os créditos são liberados assim que o pagamento for confirmado.</div>
+            <div className="alerta alerta-info pequeno">{CARTAO_ATIVO ? 'Na próxima tela você escolhe PIX ou cartão de crédito (até 12x). ' : 'Na próxima tela você escolhe PIX ou cartão na maquininha (presencial). '}Os créditos são liberados assim que o pagamento for confirmado.</div>
             <button className="btn btn-primario" disabled={enviando}>{enviando ? 'Abrindo…' : faltaDados ? 'Salvar dados e ir para o pagamento' : 'Ir para o pagamento'}</button>
           </form>
         )}

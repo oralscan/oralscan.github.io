@@ -398,6 +398,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 
 /* escolha da forma de pagamento */
 .formas-pagamento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.formas-pagamento.tres { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 520px) { .formas-pagamento.tres { grid-template-columns: 1fr; } }
 .formas-pagamento button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--borda); background: var(--superficie); color: var(--texto); cursor: pointer; font: inherit; transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
 .formas-pagamento button b { display: block; font-size: .95rem; }
 .formas-pagamento button small { color: var(--suave); font-size: .78rem; }

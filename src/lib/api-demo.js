@@ -343,7 +343,12 @@ export function criarApiDemo() {
       db.bloqueios.push(n); audit('bloqueios', n.id, 'INSERT', n)
     }),
     excluirBloqueio: (id) => run(() => { exigeAdmin(); db.bloqueios = db.bloqueios.filter((b) => b.id !== id); audit('bloqueios', id, 'DELETE', null) }),
-    liberarCompra: (id) => run(() => { exigeAdmin(); liberar(db, id, 'MANUAL'); audit('compras', id, 'UPDATE', { status: 'pago' }) }),
+    liberarCompra: (id, forma = 'pix', parcelas = 1) => run(() => {
+      exigeAdmin()
+      const c = db.compras.find((x) => x.id === id)
+      if (c && forma !== 'pix') { c.gateway = 'maquininha'; c.forma_pagamento = forma; c.parcelas = forma === 'credit_card' ? parcelas : 1 }
+      liberar(db, id, 'MANUAL'); audit('compras', id, 'UPDATE', { status: 'pago' })
+    }),
     estornarCompra: (id) => run(() => {
       exigeAdmin()
       const c = db.compras.find((x) => x.id === id && x.status === 'pago'); if (!c) return
