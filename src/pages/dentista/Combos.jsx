@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js'
 import { Carregando, Modal, Selo, useAviso, useDados, Vazio } from '../../components/ui.jsx'
 import { hoje, dataCurta, dataYmdBR } from '../../lib/tempo.js'
 import { moeda } from '../../lib/tempo.js'
-import { MODALIDADE, precoAtual, STATUS_COMPRA, plural } from '../../lib/util.js'
+import { MODALIDADE, precoAtual, STATUS_COMPRA, plural, TIPO_COMBO, tipoDe } from '../../lib/util.js'
 import { BotaoNota } from './Inicio.jsx'
 import { useSessao } from '../../App.jsx'
 import { CamposEssenciais, perfilCompleto } from '../Acesso.jsx'
@@ -32,10 +32,11 @@ export default function Combos() {
   }
   const { dados, carregando } = useDados(async () => {
     const [combos, compras] = await Promise.all([api.combos(), api.minhasCompras()])
-    return { combos: combos.filter((c) => c.ativo), compras }
+    return { combos: combos.filter((c) => c.ativo && c.tipo !== 'adicional'), adicionais: combos.filter((c) => c.ativo && c.tipo === 'adicional'), compras }
   })
   if (carregando || !dados) return <Carregando />
   const hj = hoje()
+  const adicionais = dados.adicionais
 
   async function comprar(e) {
     e?.preventDefault()
@@ -59,32 +60,50 @@ export default function Combos() {
   return (
     <div className="pilha">
       <div>
-        <h1>Combos de escaneamento</h1>
+        <h1>Combos e preços</h1>
         <p className="suave">Compre créditos e agende quando precisar. {CARTAO_ATIVO ? 'Pague por PIX ou cartão de crédito em até 12x.' : 'Pagamento por PIX com liberação dos créditos.'}</p>
       </div>
       {dados.combos.length === 0 ? <div className="cartao"><Vazio titulo="Nenhum combo disponível no momento" /></div> : (
-        <div className="grade">
-          {dados.combos.map((c) => {
-            const preco = precoAtual(c, hj)
-            const promo = preco < Number(c.preco)
-            return (
-              <div className="cartao combo" key={c.id}>
-                {promo && <span className="combo-fita"><Selo cor="amarelo">Promoção</Selo></span>}
-                <h3>{c.nome}</h3>
-                <div className="combo-preco">{promo && <s>{moeda(c.preco)}</s>}{moeda(preco)}</div>
-                <div className="suave pequeno">{plural(c.qtd_creditos, 'escaneamento', 'escaneamentos')} · {moeda(preco / c.qtd_creditos)} cada</div>
-                {c.descricao && <p style={{ margin: 0 }}>{c.descricao}</p>}
-                <ul className="pequeno suave" style={{ margin: 0, paddingLeft: 18 }}>
-                  <li>Validade: {c.validade_dias} dias após o pagamento</li>
-                  <li>Atendimento: {MODALIDADE[c.modalidade]}</li>
-                  {promo && c.promocao_ate && <li>Promoção até {dataYmdBR(c.promocao_ate)}</li>}
-                </ul>
-                {c.condicoes && <div className="pequeno suave">{c.condicoes}</div>}
-                <button className="btn btn-primario mt" onClick={() => abrir({ ...c, valor: preco })}>Comprar</button>
+        ['scanner', 'scanner_relatorio', 'relatorio'].map((tipo) => {
+          const lista = dados.combos.filter((c) => (c.tipo || 'scanner') === tipo)
+          if (lista.length === 0) return null
+          const t = TIPO_COMBO[tipo]
+          return (
+            <section className="pilha" key={tipo}>
+              <div><h2 style={{ margin: 0 }}>{t.titulo}</h2><p className="suave pequeno" style={{ margin: 0 }}>{t.desc}</p></div>
+              <div className="grade">
+                {lista.map((c) => {
+                  const preco = precoAtual(c, hj)
+                  const promo = preco < Number(c.preco)
+                  return (
+                    <div className="cartao combo" key={c.id}>
+                      {promo && <span className="combo-fita"><Selo cor="amarelo">Promoção</Selo></span>}
+                      <h3>{c.nome}</h3>
+                      <div className="combo-preco">{promo && <s>{moeda(c.preco)}</s>}{moeda(preco)}</div>
+                      <div className="suave pequeno">{plural(c.qtd_creditos, t.un[0], t.un[1])}{c.qtd_creditos > 1 ? ` · ${moeda(preco / c.qtd_creditos)} cada` : ''}</div>
+                      {c.descricao && <p style={{ margin: 0 }}>{c.descricao}</p>}
+                      <ul className="pequeno suave" style={{ margin: 0, paddingLeft: 18 }}>
+                        <li>Validade: {c.validade_dias} dias após o pagamento</li>
+                        {tipo !== 'relatorio' && <li>Atendimento: {MODALIDADE[c.modalidade]}</li>}
+                        {promo && c.promocao_ate && <li>Promoção até {dataYmdBR(c.promocao_ate)}</li>}
+                      </ul>
+                      {c.condicoes && <div className="pequeno suave">{c.condicoes}</div>}
+                      <button className="btn btn-primario mt" onClick={() => abrir({ ...c, valor: preco })}>Comprar</button>
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
-        </div>
+            </section>
+          )
+        })
+      )}
+      {adicionais.length > 0 && (
+        <section className="cartao pilha">
+          <div><h2 style={{ margin: 0 }}>Produtos impressos</h2><p className="suave pequeno" style={{ margin: 0 }}>Você escolhe na hora de agendar o escaneamento e paga à parte.</p></div>
+          <ul className="lista-adicionais">
+            {adicionais.map((c) => <li key={c.id}><span>{c.nome}{c.descricao ? <small>{c.descricao}</small> : null}</span><b>{moeda(precoAtual(c, hj))}</b></li>)}
+          </ul>
+        </section>
       )}
 
       {dados.compras.length > 0 && (
@@ -97,7 +116,7 @@ export default function Combos() {
                 {dados.compras.map((c) => (
                   <tr key={c.id}>
                     <td>{dataCurta(c.criado_em)}</td>
-                    <td>{c.combo_nome}<div className="suave pequeno">{plural(c.qtd_creditos, 'crédito', 'créditos')}</div></td>
+                    <td>{c.combo_nome}<div className="suave pequeno">{c.tipo === 'adicional' ? 'Produtos do agendamento' : plural(c.qtd_creditos, tipoDe(c).un[0], tipoDe(c).un[1])}</div></td>
                     <td className="num">{moeda(c.valor)}</td>
                     <td><Selo cor={STATUS_COMPRA[c.status].cor}>{STATUS_COMPRA[c.status].rotulo}</Selo></td>
                     <td className="num">
@@ -117,9 +136,9 @@ export default function Combos() {
           <form className="pilha" onSubmit={comprar}>
             <dl className="resumo">
               <dt>Combo</dt><dd>{escolhido.nome}</dd>
-              <dt>Escaneamentos</dt><dd>{escolhido.qtd_creditos}</dd>
+              <dt>Inclui</dt><dd>{plural(escolhido.qtd_creditos, tipoDe(escolhido).un[0], tipoDe(escolhido).un[1])}</dd>
               <dt>Validade</dt><dd>{escolhido.validade_dias} dias após o pagamento</dd>
-              <dt>Atendimento</dt><dd>{MODALIDADE[escolhido.modalidade]}</dd>
+              {escolhido.tipo !== 'relatorio' && <><dt>Atendimento</dt><dd>{MODALIDADE[escolhido.modalidade]}</dd></>}
               <dt>Total</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(escolhido.valor)}</dd>
             </dl>
             {faltaDados && dados1 && (

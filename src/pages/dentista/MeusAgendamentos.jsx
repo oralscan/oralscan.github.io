@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../lib/api.js'
 import { Campo, Carregando, Modal, Selo, useAviso, useDados, Vazio } from '../../components/ui.jsx'
-import { hm, diaMes, dataLonga } from '../../lib/tempo.js'
-import { MODALIDADE, STATUS_AG } from '../../lib/util.js'
+import { hm, diaMes, dataLonga, hoje, moeda } from '../../lib/tempo.js'
+import { MODALIDADE, STATUS_AG, plural } from '../../lib/util.js'
 
 export default function MeusAgendamentos() {
   const avisar = useAviso()
@@ -11,9 +11,10 @@ export default function MeusAgendamentos() {
   const [cancelando, setCancelando] = useState(null)
   const [alterando, setAlterando] = useState(null)
   const [texto, setTexto] = useState('')
+  const [relatorio, setRelatorio] = useState(null)
   const { dados, carregando, recarregar } = useDados(async () => {
-    const [ags, config] = await Promise.all([api.meusAgendamentos(), api.config()])
-    return { ags, config }
+    const [ags, config, creds, compras] = await Promise.all([api.meusAgendamentos(), api.config(), api.meusCreditos(), api.minhasCompras()])
+    return { ags, config, creds, compras }
   })
   if (carregando || !dados) return <Carregando />
   const agora = new Date()
@@ -21,11 +22,20 @@ export default function MeusAgendamentos() {
   const anteriores = dados.ags.filter((a) => !futuros.includes(a))
   const lista = aba === 'futuros' ? futuros : anteriores
   const horasCancel = dados.config.cancelamento_horas
+  const hj = hoje()
+  const credRelat = dados.creds.filter((c) => c.status === 'disponivel' && c.validade >= hj && c.tipo === 'relatorio').length
+  const compraDe = (id) => dados.compras.find((c) => c.id === id)
 
   async function cancelar() {
     try {
       const msg = await api.cancelar(cancelando.id, texto)
       avisar(msg); setCancelando(null); setTexto(''); recarregar()
+    } catch (e) { avisar(e.message, 'erro') }
+  }
+  async function pedirRelatorio() {
+    try {
+      await api.pedirRelatorio(relatorio.id)
+      avisar('Relatório solicitado. 1 crédito de relatório foi usado.'); setRelatorio(null); recarregar()
     } catch (e) { avisar(e.message, 'erro') }
   }
   async function pedirAlteracao() {
@@ -41,6 +51,7 @@ export default function MeusAgendamentos() {
         <h1 style={{ margin: 0 }}>Meus agendamentos</h1>
         <Link className="btn btn-primario btn-pequeno" to="/agendar">+ Agendar</Link>
       </div>
+      {credRelat > 0 && <div className="alerta alerta-info pequeno">Você tem {plural(credRelat, 'crédito', 'créditos')} de relatório. Use o botão <strong>Pedir relatório</strong> no escaneamento desejado.</div>}
       <div className="pilulas">
         <button className={`pilula ${aba === 'futuros' ? 'ativa' : ''}`} onClick={() => setAba('futuros')}>Próximos ({futuros.length})</button>
         <button className={`pilula ${aba === 'anteriores' ? 'ativa' : ''}`} onClick={() => setAba('anteriores')}>Anteriores ({anteriores.length})</button>
@@ -56,10 +67,22 @@ export default function MeusAgendamentos() {
                 <Selo cor={STATUS_AG[a.status].cor}>{STATUS_AG[a.status].rotulo}</Selo>
               </div>
               <div className="suave pequeno">{dataLonga(a.inicio)} · {hm(a.inicio)}–{hm(a.fim)}</div>
-              <div className="pequeno" style={{ marginTop: 4 }}>{a.servico_nome} · {MODALIDADE[a.modalidade]}</div>
+              <div className="pequeno" style={{ marginTop: 4 }}>{a.servico_nome} · {MODALIDADE[a.modalidade]}{a.com_relatorio ? ' · com relatório' : ''}</div>
+              {a.adicionais?.length > 0 && (() => {
+                const cp = compraDe(a.adicionais_compra_id)
+                return (
+                  <div className="pequeno" style={{ marginTop: 4 }}>
+                    🖨️ {a.adicionais.map((x) => (x.qtd > 1 ? x.qtd + 'x ' : '') + x.nome).join(', ')}
+                    {cp && <> · {moeda(cp.valor)} {cp.status === 'pago' ? <Selo cor="verde">Pago</Selo> : cp.status === 'pendente' ? <Link className="btn btn-primario btn-pequeno" style={{ marginLeft: 6 }} to={`/compra/${cp.id}`}>Pagar</Link> : <Selo cor="cinza">{cp.status}</Selo>}</>}
+                  </div>
+                )
+              })()}
               {a.endereco && <div className="suave pequeno">📍 {a.endereco}</div>}
               {a.dentes_regiao && <div className="suave pequeno">Dentes/região: {a.dentes_regiao}</div>}
               {a.alteracao_solicitada && <div className="alerta alerta-info pequeno mt" style={{ marginTop: 8 }}>Alteração solicitada: {a.alteracao_solicitada}</div>}
+              {!a.com_relatorio && ['agendado', 'concluido'].includes(a.status) && credRelat > 0 && (
+                <div className="item-acoes"><button className="btn btn-pequeno" onClick={() => setRelatorio(a)}>Pedir relatório</button></div>
+              )}
               {a.status === 'agendado' && new Date(a.inicio) > agora && (
                 <div className="item-acoes">
                   <button className="btn btn-pequeno" onClick={() => { setTexto(''); setAlterando(a) }}>Solicitar alteração</button>
@@ -84,6 +107,19 @@ export default function MeusAgendamentos() {
             <div className="linha" style={{ justifyContent: 'flex-end' }}>
               <button className="btn" onClick={() => setCancelando(null)}>Voltar</button>
               <button className="btn btn-perigo" onClick={cancelar}>Confirmar cancelamento</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal titulo="Pedir relatório" aberto={!!relatorio} fechar={() => setRelatorio(null)}>
+        {relatorio && (
+          <div className="pilha">
+            <p>Pedir o relatório (laudo) do escaneamento de <strong>{relatorio.paciente_nome}</strong> ({dataLonga(relatorio.inicio)})?</p>
+            <div className="alerta alerta-info pequeno">Será usado 1 crédito de relatório. Você tem {plural(credRelat, 'crédito', 'créditos')} de relatório.</div>
+            <div className="linha" style={{ justifyContent: 'flex-end' }}>
+              <button className="btn" onClick={() => setRelatorio(null)}>Voltar</button>
+              <button className="btn btn-primario" onClick={pedirRelatorio}>Pedir relatório</button>
             </div>
           </div>
         )}

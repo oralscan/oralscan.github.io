@@ -30,11 +30,18 @@ export default function Inicio() {
           <div>
             <div className="suave pequeno">Créditos disponíveis</div>
             <div className="numero-grande">{r.disponiveis}</div>
+            {(r.porTipo.scanner_relatorio > 0 || r.porTipo.relatorio > 0) && (
+              <div className="pequeno creditos-tipos">
+                {r.porTipo.scanner > 0 && <span>{plural(r.porTipo.scanner, 'escaneamento', 'escaneamentos')}</span>}
+                {r.porTipo.scanner_relatorio > 0 && <span>{plural(r.porTipo.scanner_relatorio, 'escaneamento + relatório', 'escaneamentos + relatório')}</span>}
+                {r.porTipo.relatorio > 0 && <span>{plural(r.porTipo.relatorio, 'relatório', 'relatórios')}</span>}
+              </div>
+            )}
             {r.proxVencimento && <div className="suave pequeno mt">Próximo vencimento: {dataYmdBR(r.proxVencimento)}</div>}
             {r.vencidos > 0 && <div className="suave pequeno">{plural(r.vencidos, 'crédito vencido', 'créditos vencidos')}</div>}
           </div>
           <div className="pilha" style={{ gap: 8 }}>
-            {r.disponiveis > 0
+            {r.porTipo.scanner + r.porTipo.scanner_relatorio > 0
               ? <Link className="btn" to="/agendar">Agendar escaneamento</Link>
               : <Link className="btn" to="/combos">Comprar combo</Link>}
             {r.disponiveis > 0 && <Link className="btn-link" style={{ color: '#fff' }} to="/combos">Comprar mais créditos</Link>}

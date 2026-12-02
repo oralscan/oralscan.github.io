@@ -82,11 +82,13 @@ export function criarApiSupabase(url, chave) {
         p_paciente_nome: p.paciente_nome, p_paciente_telefone: p.paciente_telefone || '',
         p_dentes: p.dentes_regiao || '', p_obs: p.observacoes || '',
         p_endereco: p.endereco || '', p_regiao: p.regiao_id || null, p_dentista: p.dentista_id || null,
+        p_com_relatorio: !!p.com_relatorio, p_adicionais: p.adicionais || [],
       }))
     },
     async cancelar(id, motivo = '', devolver = null) {
       return ok(await sb.rpc('cancelar_agendamento', { p_id: id, p_motivo: motivo, p_devolver: devolver }))
     },
+    async pedirRelatorio(id) { return ok(await sb.rpc('pedir_relatorio', { p_id: id })) },
     async solicitarAlteracao(id, texto) { ok(await sb.rpc('solicitar_alteracao', { p_id: id, p_texto: texto })) },
     async meusAgendamentos() {
       return ok(await sb.from('agendamentos').select('*').order('inicio', { ascending: false }))

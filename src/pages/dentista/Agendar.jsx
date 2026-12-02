@@ -6,7 +6,8 @@ import { Campo, Carregando, Modal, useAviso, useDados, Vazio } from '../../compo
 import TutorialVideo from '../../components/Tutorial.jsx'
 import { horariosLivres } from '../../lib/agenda.js'
 import { hoje, somaDias, dataHora, diaSemana, DIAS_CURTOS, hm, dataLonga, addMin } from '../../lib/tempo.js'
-import { resumoCreditos, MODALIDADE, linkWhats, plural } from '../../lib/util.js'
+import { resumoCreditos, MODALIDADE, linkWhats, plural, precoAtual } from '../../lib/util.js'
+import { moeda } from '../../lib/tempo.js'
 
 const DIAS_A_FRENTE = 45
 
@@ -15,13 +16,14 @@ export default function Agendar() {
   const avisar = useAviso()
   const nav = useNavigate()
   const { dados, carregando } = useDados(async () => {
-    const [config, servicos, regioes, creds] = await Promise.all([api.config(), api.servicos(), api.regioes(), api.meusCreditos()])
-    return { config, servicos: servicos.filter((s) => s.ativo), regioes: regioes.filter((r) => r.ativo), creds }
+    const [config, servicos, regioes, creds, combos] = await Promise.all([api.config(), api.servicos(), api.regioes(), api.meusCreditos(), api.combos()])
+    return { config, servicos: servicos.filter((s) => s.ativo), regioes: regioes.filter((r) => r.ativo), creds, adicionais: combos.filter((c) => c.ativo && c.tipo === 'adicional') }
   })
   const [passo, setPasso] = useState(1)
   const [f, setF] = useState({
     servico_id: '', modalidade: '', regiao_id: '', endereco: '', dia: '', inicio: null,
     paciente_nome: '', paciente_telefone: '', dentes_regiao: '', observacoes: '',
+    com_relatorio: null, adicionais: {},
   })
   const [ocupacao, setOcupacao] = useState(null)
   const [enviando, setEnviando] = useState(false)
@@ -59,18 +61,29 @@ export default function Agendar() {
   const hj = hoje()
   const creditosValidos = dados.creds.filter((c) => c.status === 'disponivel' && c.validade >= hj)
   const r = resumoCreditos(dados.creds, hj)
-  const temCredito = (mod) => creditosValidos.some((c) => c.modalidade === 'ambos' || c.modalidade === mod)
+  const qSimples = r.porTipo.scanner || 0
+  const qRelat = r.porTipo.scanner_relatorio || 0
+  const qScan = qSimples + qRelat
+  // com ou sem relatório: se só tem um tipo de crédito, já fica escolhido
+  const comRelatorio = f.com_relatorio ?? (qSimples === 0 && qRelat > 0)
+  const tipoUso = comRelatorio ? 'scanner_relatorio' : 'scanner'
+  const qUso = comRelatorio ? qRelat : qSimples
+  const temCredito = (mod) => creditosValidos.some((c) => (c.tipo || 'scanner') === tipoUso && (c.modalidade === 'ambos' || c.modalidade === mod))
+  const adSel = dados.adicionais.filter((a) => f.adicionais[a.id] > 0).map((a) => ({ ...a, qtd: f.adicionais[a.id], unit: precoAtual(a, hj) }))
+  const totalAd = adSel.reduce((t, a) => t + a.unit * a.qtd, 0)
+  const marcarAd = (id, qtd) => setF({ ...f, adicionais: { ...f.adicionais, [id]: Math.max(0, Math.min(32, qtd)) } })
 
   if (feito) return <Sucesso ag={feito} config={dados.config} perfil={perfil} />
 
   const tutorial = { antecedencia: dados.config.antecedencia_horas, cancelamento: dados.config.cancelamento_horas }
 
-  if (r.disponiveis === 0) {
+  if (qScan === 0) {
     return (
       <ComTutorial {...tutorial}>
       <div className="cartao">
         <Vazio titulo="Você ainda não tem créditos disponíveis">
           <p>Para agendar, adquira um combo de escaneamentos. O crédito é liberado assim que o PIX é confirmado.</p>
+          {r.porTipo.relatorio > 0 && <p className="pequeno">Seus créditos de relatório são usados em <Link to="/agendamentos">Meus agendamentos</Link>, sobre um escaneamento já marcado.</p>}
           <Link className="btn btn-primario" to="/combos">Ver combos</Link>
         </Vazio>
       </div>
@@ -84,7 +97,7 @@ export default function Agendar() {
   async function confirmar() {
     setEnviando(true)
     try {
-      const ag = await api.agendar({ ...f, inicio: f.inicio })
+      const ag = await api.agendar({ ...f, inicio: f.inicio, com_relatorio: comRelatorio, adicionais: adSel.map((a) => ({ id: a.id, qtd: a.qtd })) })
       setFeito(ag)
       avisar('Agendamento confirmado!')
     } catch (e) {
@@ -98,12 +111,25 @@ export default function Agendar() {
     <div className="pilha">
       <div className="linha-entre">
         <h1 style={{ margin: 0 }}>Agendar escaneamento</h1>
-        <span className="suave pequeno">{plural(r.disponiveis, 'crédito disponível', 'créditos disponíveis')}</span>
+        <span className="suave pequeno">{plural(qScan, 'crédito disponível', 'créditos disponíveis')}</span>
       </div>
       <div className="passos">{[1, 2, 3, 4, 5].map((n) => <div key={n} className={`passo ${n <= passo ? 'feito' : ''}`} />)}</div>
 
       {passo === 1 && (
         <div className="cartao">
+          {qSimples > 0 && qRelat > 0 && (
+            <div className="pilha" style={{ gap: 8, marginBottom: 18 }}>
+              <h2 style={{ margin: 0 }}>Qual crédito usar?</h2>
+              <div className="opcoes">
+                <button className={`opcao ${!comRelatorio ? 'marcada' : ''}`} onClick={() => setF({ ...f, com_relatorio: false, modalidade: '', dia: '', inicio: null })}>
+                  <strong>Só escaneamento</strong><span>{plural(qSimples, 'crédito', 'créditos')}</span>
+                </button>
+                <button className={`opcao ${comRelatorio ? 'marcada' : ''}`} onClick={() => setF({ ...f, com_relatorio: true, modalidade: '', dia: '', inicio: null })}>
+                  <strong>Escaneamento + relatório</strong><span>{plural(qRelat, 'crédito', 'créditos')}</span>
+                </button>
+              </div>
+            </div>
+          )}
           <h2>1. Tipo de escaneamento</h2>
           <div className="opcoes">
             {dados.servicos.map((s) => (
@@ -210,6 +236,28 @@ export default function Agendar() {
               <textarea value={f.observacoes} onChange={set('observacoes')} placeholder="Informações adicionais sobre o caso" />
             </Campo>
           </div>
+          {dados.adicionais.length > 0 && (
+            <div className="adicionais mt">
+              <h3 style={{ margin: 0 }}>Quer algum produto impresso deste escaneamento?</h3>
+              <p className="suave pequeno" style={{ margin: '2px 0 10px' }}>Opcional. É cobrado à parte, por PIX, depois de confirmar o agendamento.</p>
+              {dados.adicionais.map((a) => {
+                const q = f.adicionais[a.id] || 0
+                return (
+                  <div key={a.id} className={`adicional ${q ? 'on' : ''}`}>
+                    <label className="check"><input type="checkbox" checked={q > 0} onChange={(e) => marcarAd(a.id, e.target.checked ? 1 : 0)} /><span><b>{a.nome}</b>{a.descricao ? <small>{a.descricao}</small> : null}</span></label>
+                    <div className="adicional-preco">
+                      {q > 0 && (
+                        <span className="qtd" aria-label="Quantidade">
+                          <button type="button" onClick={() => marcarAd(a.id, q - 1)} aria-label="Menos">−</button><b>{q}</b><button type="button" onClick={() => marcarAd(a.id, q + 1)} aria-label="Mais">+</button>
+                        </span>
+                      )}
+                      <b>{moeda(precoAtual(a, hj) * Math.max(q, 1))}</b>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
           <div className="linha-entre mt">
             <button className="btn" onClick={() => setPasso(3)}>Voltar</button>
             <button className="btn btn-primario" disabled={!f.paciente_nome.trim()} onClick={() => setPasso(5)}>Revisar</button>
@@ -228,7 +276,9 @@ export default function Agendar() {
             <dt>Paciente</dt><dd>{f.paciente_nome}</dd>
             {f.dentes_regiao && <><dt>Região/dentes</dt><dd>{f.dentes_regiao}</dd></>}
             {f.observacoes && <><dt>Observações</dt><dd>{f.observacoes}</dd></>}
-            <dt>Crédito</dt><dd>1 crédito será descontado ({r.disponiveis} → {r.disponiveis - 1})</dd>
+            <dt>Relatório</dt><dd>{comRelatorio ? 'Incluso' : 'Não'}</dd>
+            <dt>Crédito</dt><dd>1 crédito de {comRelatorio ? 'escaneamento + relatório' : 'escaneamento'} ({qUso} → {qUso - 1})</dd>
+            {adSel.length > 0 && <><dt>Produtos impressos</dt><dd>{adSel.map((a) => `${a.qtd > 1 ? a.qtd + 'x ' : ''}${a.nome}`).join(', ')}<div className="suave pequeno">{moeda(totalAd)} · pago à parte por PIX</div></dd></>}
           </dl>
           <p className="suave pequeno mt">Cancelamentos com mais de {dados.config.cancelamento_horas} h de antecedência devolvem o crédito.</p>
           <div className="linha-entre mt">
@@ -272,7 +322,9 @@ function ComTutorial({ children, passoAtual, antecedencia, cancelamento }) {
 
 function Sucesso({ ag, config, perfil }) {
   const texto = `Olá! Confirmo o escaneamento intraoral agendado pelo app Oral Scan:\n\n` +
-    `📅 ${dataLonga(ag.inicio)} às ${hm(ag.inicio)}\n🦷 ${ag.servico_nome}\n👤 Paciente: ${ag.paciente_nome}\n` +
+    `📅 ${dataLonga(ag.inicio)} às ${hm(ag.inicio)}\n🦷 ${ag.servico_nome}${ag.com_relatorio ? ' + relatório' : ''}\n` +
+    (ag.adicionais?.length ? `🖨️ ${ag.adicionais.map((a) => (a.qtd > 1 ? a.qtd + 'x ' : '') + a.nome).join(', ')}\n` : '') +
+    `👤 Paciente: ${ag.paciente_nome}\n` +
     `📍 ${ag.modalidade === 'externo' ? 'Na minha clínica: ' + ag.endereco : 'Na sede' + (config.endereco_sede ? ': ' + config.endereco_sede : '')}\n\n` +
     `Dentista: ${perfil?.nome}${perfil?.clinica ? ' – ' + perfil.clinica : ''}`
   return (
@@ -280,6 +332,12 @@ function Sucesso({ ag, config, perfil }) {
       <div style={{ fontSize: 48 }}>✅</div>
       <h1>Agendamento confirmado!</h1>
       <p className="suave">{dataLonga(ag.inicio)} às <strong>{hm(ag.inicio)}</strong> · {ag.servico_nome}<br />Paciente: {ag.paciente_nome}</p>
+      {ag.adicionais_compra_id && (
+        <div className="alerta alerta-aviso pequeno" style={{ width: '100%' }}>
+          Você escolheu produtos impressos: falta pagar para a clínica produzir.
+          <div style={{ marginTop: 10 }}><Link className="btn btn-primario btn-pequeno" to={`/compra/${ag.adicionais_compra_id}`}>Pagar produtos impressos</Link></div>
+        </div>
+      )}
       {config.whatsapp_clinica && (
         <a className="btn btn-whats" href={linkWhats(config.whatsapp_clinica, texto)} target="_blank" rel="noopener">Enviar confirmação no WhatsApp</a>
       )}

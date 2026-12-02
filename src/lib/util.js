@@ -12,6 +12,19 @@ export const STATUS_COMPRA = {
 }
 export const MODALIDADE = { sede: 'Na sede', externo: 'Na clínica do dentista', ambos: 'Sede ou externo' }
 
+// tipos de combo/crédito (planilha de preços)
+export const TIPO_COMBO = {
+  scanner: { rotulo: 'Escaneamento', titulo: 'Escaneamento intraoral', desc: 'Escaneamento com o scanner intraoral, na sede ou no seu consultório.', un: ['escaneamento', 'escaneamentos'] },
+  scanner_relatorio: { rotulo: 'Escaneamento + relatório', titulo: 'Escaneamento + relatório', desc: 'Escaneamento já com o relatório (laudo) do caso.', un: ['escaneamento com relatório', 'escaneamentos com relatório'] },
+  relatorio: { rotulo: 'Relatório', titulo: 'Relatório (laudo) avulso', desc: 'Peça o relatório de um escaneamento que você já agendou ou fez.', un: ['relatório', 'relatórios'] },
+  adicional: { rotulo: 'Produto adicional', titulo: 'Produtos impressos', desc: 'Escolhidos na hora de agendar e pagos à parte.', un: ['unidade', 'unidades'] },
+}
+export const tipoDe = (x) => TIPO_COMBO[x?.tipo || 'scanner'] || TIPO_COMBO.scanner
+
+// resumo do que vem junto no agendamento (relatório e produtos impressos)
+export const adicionaisTexto = (a) => (a?.adicionais || []).map((x) => (x.qtd > 1 ? x.qtd + 'x ' : '') + x.nome).join(', ')
+export const extrasAg = (a) => [a?.com_relatorio ? '+ relatório' : '', a?.adicionais?.length ? '🖨️ ' + adicionaisTexto(a) : ''].filter(Boolean).join(' · ')
+
 export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 
 export const soDigitos = (s) => String(s || '').replace(/\D/g, '')
@@ -78,13 +91,14 @@ export const precoAtual = (c, hojeYmd) =>
   c.preco_promocional != null && (!c.promocao_ate || c.promocao_ate >= hojeYmd) ? Number(c.preco_promocional) : Number(c.preco)
 
 export function resumoCreditos(creditos, hojeYmd) {
-  const r = { disponiveis: 0, usados: 0, vencidos: 0, estornados: 0, total: creditos.length, proxVencimento: null }
+  const r = { disponiveis: 0, usados: 0, vencidos: 0, estornados: 0, total: creditos.length, proxVencimento: null, porTipo: { scanner: 0, scanner_relatorio: 0, relatorio: 0 } }
   for (const c of creditos) {
     if (c.status === 'usado') r.usados++
     else if (c.status === 'estornado') r.estornados++
     else if (c.validade < hojeYmd) r.vencidos++
     else {
       r.disponiveis++
+      r.porTipo[c.tipo || 'scanner'] = (r.porTipo[c.tipo || 'scanner'] || 0) + 1
       if (!r.proxVencimento || c.validade < r.proxVencimento) r.proxVencimento = c.validade
     }
   }

@@ -3,7 +3,7 @@ import { api } from '../../lib/api.js'
 import { Campo, Carregando, Selo, useDados, Vazio } from '../../components/ui.jsx'
 import { DetalheAgendamento } from '../../components/admin.jsx'
 import { hoje, somaDias, dataHora, dataCurta, hm } from '../../lib/tempo.js'
-import { MODALIDADE, STATUS_AG } from '../../lib/util.js'
+import { MODALIDADE, STATUS_AG, extrasAg, adicionaisTexto } from '../../lib/util.js'
 import { exportarExcel, exportarPdf } from '../../lib/exportar.js'
 
 export default function AgendamentosAdmin() {
@@ -31,7 +31,7 @@ export default function AgendamentosAdmin() {
     exportarExcel(`agendamentos_${de}_a_${ate}`, {
       Agendamentos: lista.map((a) => ({
         Data: dataCurta(a.inicio), Início: hm(a.inicio), Fim: hm(a.fim), Status: STATUS_AG[a.status].rotulo,
-        Dentista: a.dentista?.nome, Clínica: a.dentista?.clinica, Serviço: a.servico_nome, Local: MODALIDADE[a.modalidade],
+        Dentista: a.dentista?.nome, Clínica: a.dentista?.clinica, Serviço: a.servico_nome, Relatório: a.com_relatorio ? 'Sim' : 'Não', Adicionais: adicionaisTexto(a), Local: MODALIDADE[a.modalidade],
         Endereço: a.endereco, Paciente: a.paciente_nome, 'Tel. paciente': a.paciente_telefone, 'Dentes/região': a.dentes_regiao, Observações: a.observacoes,
       })),
     })
@@ -71,7 +71,7 @@ export default function AgendamentosAdmin() {
                   <td>{dataCurta(a.inicio)}<div className="suave pequeno">{hm(a.inicio)}–{hm(a.fim)}</div></td>
                   <td>{a.paciente_nome}{a.dentes_regiao && <div className="suave pequeno">{a.dentes_regiao}</div>}</td>
                   <td>{a.dentista?.nome}<div className="suave pequeno">{a.dentista?.clinica}</div></td>
-                  <td>{a.servico_nome}</td>
+                  <td>{a.servico_nome}{extrasAg(a) && <div className="suave pequeno">{extrasAg(a)}</div>}</td>
                   <td>{MODALIDADE[a.modalidade]}{a.modalidade === 'externo' && <div className="suave pequeno">{a.endereco}</div>}</td>
                   <td>
                     <Selo cor={STATUS_AG[a.status].cor}>{STATUS_AG[a.status].rotulo}</Selo>

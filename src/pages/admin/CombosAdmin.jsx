@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { api } from '../../lib/api.js'
 import { Campo, Carregando, Modal, Selo, useAviso, useDados, Vazio } from '../../components/ui.jsx'
 import { hoje, moeda, dataYmdBR, dataHoraCurta } from '../../lib/tempo.js'
-import { MODALIDADE, precoAtual, plural } from '../../lib/util.js'
+import { MODALIDADE, precoAtual, plural, TIPO_COMBO, tipoDe } from '../../lib/util.js'
 
-const NOVO = { nome: '', descricao: '', qtd_creditos: 5, preco: 0, preco_promocional: null, promocao_ate: null, validade_dias: 180, condicoes: '', modalidade: 'ambos', ativo: true }
+const NOVO = { tipo: 'scanner', nome: '', descricao: '', qtd_creditos: 5, preco: 0, preco_promocional: null, promocao_ate: null, validade_dias: 180, condicoes: '', modalidade: 'ambos', ativo: true }
 
 export default function CombosAdmin() {
   const avisar = useAviso()
@@ -36,7 +36,7 @@ export default function CombosAdmin() {
   return (
     <div className="pilha">
       <div className="cabecalho">
-        <div><h1>Combos e preços</h1><p>Crie combos, altere preços, quantidades, validade e promoções sem depender de TI.</p></div>
+        <div><h1>Combos e preços</h1><p>Escaneamento, escaneamento + relatório, relatório avulso e produtos impressos (adicionais). Altere preços, quantidades, validade e promoções sem depender de TI.</p></div>
         <button className="btn btn-primario" onClick={() => { setDesconto(''); setEd({ ...NOVO }) }}>+ Novo combo</button>
       </div>
       {carregando || !dados ? <Carregando /> : dados.combos.length === 0 ? <div className="cartao"><Vazio titulo="Nenhum combo cadastrado">Crie o primeiro combo para os dentistas comprarem.</Vazio></div> : (
@@ -47,7 +47,8 @@ export default function CombosAdmin() {
               <div className="cartao combo" key={c.id} style={c.ativo ? null : { opacity: .6 }}>
                 <div className="linha-entre"><h3 style={{ margin: 0 }}>{c.nome}</h3><Selo cor={c.ativo ? 'verde' : 'cinza'}>{c.ativo ? 'Ativo' : 'Desativado'}</Selo></div>
                 <div className="combo-preco">{atual < c.preco && <s>{moeda(c.preco)}</s>}{moeda(atual)}</div>
-                <div className="suave pequeno">{plural(c.qtd_creditos, 'escaneamento', 'escaneamentos')} · validade {c.validade_dias} dias · {MODALIDADE[c.modalidade]}</div>
+                <div className="pequeno"><Selo cor={c.tipo === 'adicional' ? 'amarelo' : c.tipo === 'relatorio' ? 'azul' : 'primaria'}>{tipoDe(c).rotulo}</Selo></div>
+                <div className="suave pequeno">{c.tipo === 'adicional' ? 'Escolhido no agendamento, pago à parte' : `${plural(c.qtd_creditos, tipoDe(c).un[0], tipoDe(c).un[1])} · validade ${c.validade_dias} dias · ${MODALIDADE[c.modalidade]}`}</div>
                 {c.preco_promocional != null && <div className="pequeno"><Selo cor="amarelo">Promoção {moeda(c.preco_promocional)}{c.promocao_ate ? ` até ${dataYmdBR(c.promocao_ate)}` : ''}</Selo></div>}
                 {c.descricao && <div className="pequeno">{c.descricao}</div>}
                 <div className="linha mt">
@@ -87,9 +88,14 @@ export default function CombosAdmin() {
         {ed && (
           <form className="pilha" onSubmit={salvar}>
             <div className="form">
-              <Campo rotulo="Nome do combo *" largo><input required value={ed.nome} onChange={set('nome')} /></Campo>
+              <Campo rotulo="Tipo *" largo dica={TIPO_COMBO[ed.tipo || 'scanner'].desc}>
+                <select value={ed.tipo || 'scanner'} onChange={(e) => setEd({ ...ed, tipo: e.target.value, qtd_creditos: e.target.value === 'adicional' ? 1 : ed.qtd_creditos })}>
+                  {Object.entries(TIPO_COMBO).map(([k, t]) => <option key={k} value={k}>{t.rotulo}</option>)}
+                </select>
+              </Campo>
+              <Campo rotulo="Nome *" largo><input required value={ed.nome} onChange={set('nome')} /></Campo>
               <Campo rotulo="Descrição dos serviços incluídos" largo><textarea value={ed.descricao || ''} onChange={set('descricao')} /></Campo>
-              <Campo rotulo="Qtd. de escaneamentos *"><input type="number" min={1} required value={ed.qtd_creditos} onChange={set('qtd_creditos', true)} /></Campo>
+              {ed.tipo !== 'adicional' && <Campo rotulo="Quantidade de créditos *"><input type="number" min={1} required value={ed.qtd_creditos} onChange={set('qtd_creditos', true)} /></Campo>}
               <Campo rotulo="Valor de venda (R$) *"><input type="number" min={0} step="0.01" required value={ed.preco} onChange={set('preco', true)} /></Campo>
               <Campo rotulo="Validade dos créditos (dias) *"><input type="number" min={1} required value={ed.validade_dias} onChange={set('validade_dias', true)} /></Campo>
               <Campo rotulo="Modalidade de atendimento">

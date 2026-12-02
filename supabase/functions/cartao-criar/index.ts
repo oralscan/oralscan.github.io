@@ -40,9 +40,9 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         items: [{
-          id: compra.combo_id,
+          id: compra.combo_id || compra.id,
           title: `Oral Scan – ${compra.combo_nome}`,
-          description: `${compra.qtd_creditos} crédito(s) de escaneamento intraoral`,
+          description: compra.tipo === "adicional" ? "Produtos impressos do escaneamento" : `${compra.qtd_creditos} crédito(s) Oral Scan`,
           quantity: 1,
           currency_id: 'BRL',
           unit_price: Number(compra.valor),

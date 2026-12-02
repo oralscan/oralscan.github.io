@@ -5,7 +5,7 @@ import { Campo, Carregando, Modal, useAviso, useDados } from '../../components/u
 import { DetalheAgendamento, AvisoWhats, mensagensWhats } from '../../components/admin.jsx'
 import { hoje, somaDias, dataHora, hm, ymd, diaSemana, DIAS_CURTOS, nomeMes, dataLonga, addMin } from '../../lib/tempo.js'
 import { horariosLivres } from '../../lib/agenda.js'
-import { MODALIDADE } from '../../lib/util.js'
+import { MODALIDADE, extrasAg } from '../../lib/util.js'
 
 const inicioSemana = (d) => somaDias(d, -diaSemana(d))
 
@@ -98,7 +98,7 @@ export default function AgendaAdmin() {
                 {bloqs.map((b) => <span key={b.id} className="ev ev-bloqueio">🔒 {hm(b.inicio)}–{hm(b.fim)} {b.motivo}</span>)}
                 {ags.map((a) => (
                   <span key={a.id} className={`ev ev-${a.status} ${a.modalidade === 'externo' ? 'ev-externo' : ''}`} onClick={() => setAberto(a)}>
-                    <strong>{hm(a.inicio)}</strong> {a.paciente_nome}<br /><small>{a.servico_nome} · {a.dentista?.nome}</small>
+                    <strong>{hm(a.inicio)}</strong> {a.paciente_nome}<br /><small>{a.servico_nome}{extrasAg(a) ? ' ' + extrasAg(a) : ''} · {a.dentista?.nome}</small>
                   </span>
                 ))}
                 {ags.length === 0 && bloqs.length === 0 && <span className="suave pequeno">—</span>}
@@ -142,7 +142,7 @@ function VisaoDia({ dia, dados, doDia, abrir }) {
                 <div className="item-data"><b style={{ fontSize: '1rem' }}>{hm(it.a.inicio)}</b><small>{hm(it.a.fim)}</small></div>
                 <div className="item-corpo">
                   <h4>{it.a.paciente_nome} <span className={`ev ev-${it.a.status}`}>{it.a.status}</span></h4>
-                  <div className="suave pequeno">{it.a.servico_nome} · {it.a.dentista?.nome}</div>
+                  <div className="suave pequeno">{it.a.servico_nome}{extrasAg(it.a) ? ' ' + extrasAg(it.a) : ''} · {it.a.dentista?.nome}</div>
                   <div className="pequeno">{MODALIDADE[it.a.modalidade]}{it.a.modalidade === 'externo' ? ` – ${it.a.endereco}` : ''}</div>
                 </div>
               </button>

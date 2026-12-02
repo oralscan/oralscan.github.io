@@ -5,7 +5,7 @@ import { Carregando, Kpi, Selo, useDados, Vazio } from '../../components/ui.jsx'
 import { DetalheAgendamento } from '../../components/admin.jsx'
 import { hoje, somaDias, dataHora, hm, diaMes, moeda, dataLonga, addMin } from '../../lib/tempo.js'
 import { horariosLivres } from '../../lib/agenda.js'
-import { MODALIDADE, resumoCreditos, plural } from '../../lib/util.js'
+import { MODALIDADE, resumoCreditos, plural, extrasAg } from '../../lib/util.js'
 
 export default function Painel() {
   const [aberto, setAberto] = useState(null)
@@ -81,7 +81,7 @@ export default function Painel() {
                   <div className="item-data"><b>{diaMes(a.inicio).split(' ')[0]}</b><small>{diaMes(a.inicio).split(' ').slice(-1)}</small></div>
                   <div className="item-corpo">
                     <h4>{hm(a.inicio)} · {a.paciente_nome}</h4>
-                    <div className="suave pequeno">{a.dentista?.nome} · {a.servico_nome}</div>
+                    <div className="suave pequeno">{a.dentista?.nome} · {a.servico_nome}{extrasAg(a) ? ' ' + extrasAg(a) : ''}</div>
                     <Selo cor={a.modalidade === 'externo' ? 'amarelo' : 'azul'}>{MODALIDADE[a.modalidade]}</Selo>
                   </div>
                 </button>

@@ -2,7 +2,7 @@
 import { dataHora, hoje, somaDias, ymd, hm, diaSemana, minutos, addMin } from './tempo.js'
 import { folgas } from './agenda.js'
 
-const CHAVE = 'oralscan-demo-v3'
+const CHAVE = 'oralscan-demo-v4'
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2))
 const espera = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 120))
 
@@ -29,10 +29,18 @@ function semente() {
     { id: uid(), nome: 'Zona Sul', deslocamento_min: 35, ativo: true },
     { id: uid(), nome: 'Zona Norte', deslocamento_min: 40, ativo: true },
   ]
+  const cb = (tipo, nome, qtd_creditos, preco, descricao = '', extra = {}) => ({ id: uid(), tipo, nome, descricao, qtd_creditos, preco, preco_promocional: null, promocao_ate: null, validade_dias: 180, condicoes: '', modalidade: 'ambos', ativo: true, ...extra })
   const combos = [
-    { id: uid(), nome: 'Avulso', descricao: '1 escaneamento intraoral', qtd_creditos: 1, preco: 180, preco_promocional: null, promocao_ate: null, validade_dias: 60, condicoes: 'Válido para qualquer categoria.', modalidade: 'sede', ativo: true },
-    { id: uid(), nome: 'Combo 5', descricao: '5 escaneamentos na sede ou na sua clínica', qtd_creditos: 5, preco: 800, preco_promocional: 720, promocao_ate: somaDias(hoje(), 20), validade_dias: 120, condicoes: 'Atendimento externo conforme região atendida.', modalidade: 'ambos', ativo: true },
-    { id: uid(), nome: 'Combo 10', descricao: '10 escaneamentos – melhor custo', qtd_creditos: 10, preco: 1500, preco_promocional: null, promocao_ate: null, validade_dias: 180, condicoes: 'Atendimento externo conforme região atendida.', modalidade: 'ambos', ativo: true },
+    cb('scanner', 'Escaneamento avulso', 1, 150, '1 escaneamento intraoral'),
+    cb('scanner', 'Combo 5 escaneamentos', 5, 600, '20% de desconto: R$ 120 cada'),
+    cb('scanner', 'Combo 10 escaneamentos', 10, 1200, '20% de desconto: R$ 120 cada'),
+    cb('scanner_relatorio', 'Escaneamento + relatório', 1, 225, '1 escaneamento com relatório (laudo)'),
+    cb('scanner_relatorio', 'Combo 5 escaneamentos + relatório', 5, 900, '20% de desconto: R$ 180 cada'),
+    cb('scanner_relatorio', 'Combo 10 escaneamentos + relatório', 10, 1800, '20% de desconto: R$ 180 cada'),
+    cb('relatorio', 'Relatório avulso', 1, 150, 'Relatório (laudo) de um escaneamento já agendado ou feito'),
+    cb('adicional', 'Placa miorrelaxante impressa', 1, 320),
+    cb('adicional', 'Faceta de resina impressa', 1, 200, 'Valor por faceta'),
+    cb('adicional', 'Modelo impresso', 1, 100),
   ].map((c) => ({ ...c, criado_em: new Date().toISOString() }))
   const perfil = (id, o) => ({ id, papel: 'dentista', nome: '', cro: '', cro_uf: '', cpf_cnpj: '', clinica: '', telefone: '', whatsapp: '', email: '', endereco: '', bairro: '', cidade: '', cep: '', ativo: true, consentimento_lgpd: new Date().toISOString(), criado_em: new Date().toISOString(), ...o })
   const db = {
@@ -54,12 +62,14 @@ function semente() {
   }
   // histórico de exemplo
   const compra = (dentista_id, combo, diasAtras, status = 'pago') => {
-    const c = { id: uid(), dentista_id, combo_id: combo.id, combo_nome: combo.nome, qtd_creditos: combo.qtd_creditos, modalidade: combo.modalidade, validade_dias: combo.validade_dias, valor: combo.preco_promocional ?? combo.preco, status: 'pendente', gateway: 'manual', transacao_id: null, pix_copia_cola: null, pix_qr_base64: null, pago_em: null, nf_path: null, criado_em: addMin(new Date(), -diasAtras * 1440).toISOString() }
+    const c = { id: uid(), tipo: combo.tipo, dentista_id, combo_id: combo.id, combo_nome: combo.nome, qtd_creditos: combo.qtd_creditos, modalidade: combo.modalidade, validade_dias: combo.validade_dias, valor: combo.preco_promocional ?? combo.preco, status: 'pendente', gateway: 'manual', transacao_id: null, pix_copia_cola: null, pix_qr_base64: null, pago_em: null, nf_path: null, criado_em: addMin(new Date(), -diasAtras * 1440).toISOString() }
     db.compras.push(c)
     if (status === 'pago') { liberar(db, c.id, 'DEMO-' + c.id.slice(0, 8)); c.pago_em = c.criado_em }
     return c
   }
   compra(dent, combos[1], 12)
+  compra(dent, combos[3], 10)
+  compra(dent, combos[6], 5)
   compra(dent2, combos[2], 30)
   compra(dent2, combos[0], 3, 'pendente')
   // dois agendamentos futuros para a agenda não ficar vazia
@@ -79,7 +89,7 @@ function liberar(db, compraId, transacao) {
   c.status = 'pago'; c.pago_em = new Date().toISOString(); c.transacao_id = c.transacao_id || transacao || 'MANUAL'
   const validade = somaDias(hoje(), c.validade_dias)
   for (let i = 0; i < c.qtd_creditos; i++) {
-    db.creditos.push({ id: uid(), compra_id: c.id, dentista_id: c.dentista_id, modalidade: c.modalidade, validade, status: 'disponivel', agendamento_id: null, criado_em: new Date().toISOString() })
+    db.creditos.push({ id: uid(), tipo: c.tipo || 'scanner', compra_id: c.id, dentista_id: c.dentista_id, modalidade: c.modalidade, validade, status: 'disponivel', agendamento_id: null, criado_em: new Date().toISOString() })
   }
 }
 
@@ -106,20 +116,36 @@ function criarAgendamento(db, p, comoAdmin) {
   if (db.bloqueios.some((b) => new Date(b.inicio) < fim && oIni < new Date(b.fim))) throw new Error('Horário bloqueado na agenda.')
   if (db.agendamentos.some((a) => ['agendado', 'concluido'].includes(a.status) && new Date(a.ocupa_ini) < oFim && oIni < new Date(a.ocupa_fim))) throw new Error('Este horário acabou de ser reservado. Escolha outro.')
   const hj = hoje()
+  const tipo = p.com_relatorio ? 'scanner_relatorio' : 'scanner'
+  // adicionais: preço sempre do cadastro
+  const itens = (p.adicionais || []).map((x) => {
+    const c = db.combos.find((k) => k.id === x.id && k.tipo === 'adicional' && k.ativo)
+    if (!c) throw new Error('Produto adicional indisponível.')
+    const qtd = Math.max(1, Math.min(32, Number(x.qtd) || 1))
+    const preco = c.preco_promocional != null && (!c.promocao_ate || c.promocao_ate >= hj) ? c.preco_promocional : c.preco
+    return { id: c.id, nome: c.nome, qtd, preco, total: preco * qtd }
+  })
   const cred = db.creditos
-    .filter((c) => c.dentista_id === p.dentista_id && c.status === 'disponivel' && c.validade >= hj && ['ambos', p.modalidade].includes(c.modalidade))
+    .filter((c) => c.dentista_id === p.dentista_id && c.status === 'disponivel' && (c.tipo || 'scanner') === tipo && c.validade >= hj && ['ambos', p.modalidade].includes(c.modalidade))
     .sort((a, b) => a.validade.localeCompare(b.validade))[0]
-  if (!cred) throw new Error('Você não tem créditos válidos para esta modalidade. Adquira um combo.')
+  if (!cred) throw new Error(`Você não tem créditos de ${p.com_relatorio ? 'escaneamento + relatório' : 'escaneamento'} válidos para esta modalidade. Adquira um combo.`)
   const a = {
     id: uid(), dentista_id: p.dentista_id, servico_id: s.id, servico_nome: s.nome, modalidade: p.modalidade,
     inicio: ini.toISOString(), fim: fim.toISOString(), ocupa_ini: oIni.toISOString(), ocupa_fim: oFim.toISOString(),
     endereco: p.modalidade === 'externo' ? p.endereco : cfg.endereco_sede, regiao_id: p.modalidade === 'externo' ? p.regiao_id : null,
     paciente_nome: p.paciente_nome.trim(), paciente_telefone: p.paciente_telefone || '', dentes_regiao: p.dentes_regiao || '', observacoes: p.observacoes || '',
     status: 'agendado', credito_id: cred.id, alteracao_solicitada: null, motivo_cancelamento: null,
+    com_relatorio: !!p.com_relatorio, relatorio_pedido_em: null, adicionais: itens, adicionais_compra_id: null,
     criado_em: new Date().toISOString(), atualizado_em: new Date().toISOString(),
   }
   db.agendamentos.push(a)
   cred.status = 'usado'; cred.agendamento_id = a.id
+  const total = itens.reduce((t, x) => t + x.total, 0)
+  if (total > 0) {
+    const c = { id: uid(), tipo: 'adicional', agendamento_id: a.id, dentista_id: p.dentista_id, combo_id: null, combo_nome: 'Adicionais: ' + itens.map((x) => (x.qtd > 1 ? x.qtd + 'x ' : '') + x.nome).join(', '), qtd_creditos: 0, modalidade: p.modalidade, validade_dias: 0, valor: total, status: 'pendente', gateway: 'manual', transacao_id: null, pix_copia_cola: null, pix_qr_base64: null, pago_em: null, nf_path: null, criado_em: new Date().toISOString() }
+    db.compras.push(c)
+    a.adicionais_compra_id = c.id
+  }
   return a
 }
 
@@ -232,11 +258,25 @@ export function criarApiDemo() {
       const devolve = ehAdmin() && devolver !== null ? devolver : (new Date(a.inicio) - new Date()) >= db.config.cancelamento_horas * 3600000
       a.status = 'cancelado'; a.motivo_cancelamento = motivo; a.atualizado_em = new Date().toISOString()
       audit('agendamentos', id, 'UPDATE', { status: 'cancelado', motivo })
-      if (devolve && a.credito_id) {
-        const c = db.creditos.find((x) => x.id === a.credito_id); c.status = 'disponivel'; c.agendamento_id = null
-        return 'Cancelado. O crédito voltou para o seu saldo.'
+      const cp = db.compras.find((x) => x.id === a.adicionais_compra_id && x.status === 'pendente')
+      if (cp) cp.status = 'cancelado'
+      if (devolve) {
+        db.creditos.filter((x) => x.agendamento_id === id && x.status === 'usado').forEach((c) => { c.status = 'disponivel'; c.agendamento_id = null })
+        return 'Cancelado. Os créditos voltaram para o seu saldo.'
       }
       return 'Cancelado. Pela regra de cancelamento, o crédito não foi devolvido.'
+    }),
+    pedirRelatorio: (id) => run(() => {
+      const a = db.agendamentos.find((x) => x.id === id && x.dentista_id === db.sessao)
+      if (!a) throw new Error('Agendamento não encontrado.')
+      if (!['agendado', 'concluido'].includes(a.status)) throw new Error(`Este agendamento está ${a.status}.`)
+      if (a.com_relatorio) throw new Error('Este escaneamento já tem relatório.')
+      const cred = db.creditos.filter((c) => c.dentista_id === db.sessao && c.status === 'disponivel' && c.tipo === 'relatorio' && c.validade >= hoje())
+        .sort((x, y) => x.validade.localeCompare(y.validade))[0]
+      if (!cred) throw new Error('Você não tem crédito de relatório. Compre em Combos.')
+      cred.status = 'usado'; cred.agendamento_id = id
+      a.com_relatorio = true; a.relatorio_pedido_em = new Date().toISOString()
+      return a
     }),
     solicitarAlteracao: (id, texto) => run(() => {
       const a = db.agendamentos.find((x) => x.id === id && x.dentista_id === db.sessao && x.status === 'agendado')
@@ -253,10 +293,10 @@ export function criarApiDemo() {
       return c
     }),
     criarCompra: (comboId) => run(() => {
-      const cb = db.combos.find((x) => x.id === comboId && x.ativo)
+      const cb = db.combos.find((x) => x.id === comboId && x.ativo && x.tipo !== 'adicional')
       if (!cb) throw new Error('Combo indisponível.')
       const promo = cb.preco_promocional != null && (!cb.promocao_ate || cb.promocao_ate >= hoje())
-      const c = { id: uid(), dentista_id: db.sessao, combo_id: cb.id, combo_nome: cb.nome, qtd_creditos: cb.qtd_creditos, modalidade: cb.modalidade, validade_dias: cb.validade_dias, valor: promo ? cb.preco_promocional : cb.preco, status: 'pendente', gateway: 'manual', transacao_id: null, pix_copia_cola: null, pix_qr_base64: null, pago_em: null, nf_path: null, criado_em: new Date().toISOString() }
+      const c = { id: uid(), tipo: cb.tipo || 'scanner', dentista_id: db.sessao, combo_id: cb.id, combo_nome: cb.nome, qtd_creditos: cb.qtd_creditos, modalidade: cb.modalidade, validade_dias: cb.validade_dias, valor: promo ? cb.preco_promocional : cb.preco, status: 'pendente', gateway: 'manual', transacao_id: null, pix_copia_cola: null, pix_qr_base64: null, pago_em: null, nf_path: null, criado_em: new Date().toISOString() }
       db.compras.push(c); audit('compras', c.id, 'INSERT', c)
       return c
     }),

@@ -407,3 +407,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @media (hover: hover) { .formas-pagamento button:not(.on):hover { border-color: rgba(29, 111, 116, .4); } }
 .lista-cartao { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--suave); }
 .lista-cartao strong { color: var(--texto); }
+
+/* ---------- tipos de crédito e produtos impressos ---------- */
+.creditos-tipos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.creditos-tipos span { background: rgba(255, 255, 255, .18); border-radius: 999px; padding: 3px 10px; }
+.lista-adicionais { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-adicionais li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 12px; background: #fff; }
+.lista-adicionais li span { display: flex; flex-direction: column; }
+.lista-adicionais small { color: var(--suave); }
+.lista-adicionais b { white-space: nowrap; color: var(--primaria-escura); }
+.adicionais { border-top: 1px solid var(--borda); padding-top: 16px; }
+.adicional { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--borda); border-radius: 12px; background: #fff; margin-top: 8px; transition: border-color 200ms ease, background-color 200ms ease; }
+.adicional.on { border-color: var(--primaria); background: var(--primaria-clara); }
+.adicional .check { margin: 0; }
+.adicional .check span { display: flex; flex-direction: column; }
+.adicional .check small { color: var(--suave); }
+.adicional-preco { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.qtd { display: inline-flex; align-items: center; border: 1px solid var(--borda); border-radius: 999px; background: #fff; }
+.qtd button { width: 30px; height: 30px; border: 0; background: none; font-size: 1.05rem; cursor: pointer; color: var(--primaria-escura); border-radius: 50%; }
+.qtd button:hover { background: var(--primaria-clara); }
+.qtd b { min-width: 18px; text-align: center; }

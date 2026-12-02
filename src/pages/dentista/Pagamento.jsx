@@ -87,6 +87,16 @@ export default function Pagamento() {
   if (erro && !compra) return <div className="alerta alerta-erro">{erro}</div>
   if (!compra) return <Carregando />
 
+  if (compra.status === 'pago' && compra.tipo === 'adicional') {
+    return (
+      <div className="cartao centro pilha" style={{ alignItems: 'center' }}>
+        <div style={{ fontSize: 48 }}>🎉</div>
+        <h1>Pagamento confirmado</h1>
+        <p className="suave">{compra.combo_nome}. A clínica já pode produzir.</p>
+        <Link className="btn btn-primario" to="/agendamentos">Meus agendamentos</Link>
+      </div>
+    )
+  }
   if (compra.status === 'pago') {
     return (
       <div className="cartao centro pilha" style={{ alignItems: 'center' }}>
@@ -115,8 +125,8 @@ export default function Pagamento() {
         <Selo cor="amarelo">Aguardando pagamento</Selo>
       </div>
       <dl className="resumo">
-        <dt>Combo</dt><dd>{compra.combo_nome}</dd>
-        <dt>Créditos</dt><dd>{compra.qtd_creditos}</dd>
+        <dt>{compra.tipo === 'adicional' ? 'Itens' : 'Combo'}</dt><dd>{compra.tipo === 'adicional' ? compra.combo_nome.replace(/^Adicionais: /, '') : compra.combo_nome}</dd>
+        {compra.tipo === 'adicional' ? <><dt>Referente a</dt><dd>Agendamento com produtos impressos</dd></> : <><dt>Créditos</dt><dd>{compra.qtd_creditos}</dd></>}
         <dt>Valor</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(compra.valor)}</dd>
       </dl>
       {CARTAO_ATIVO && <div className="formas-pagamento" role="tablist" aria-label="Forma de pagamento">

@@ -1,28 +1,32 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.js'
+import { useParallax } from '../lib/useParallax.js'
+import HeroiDemo from '../components/HeroiDemo.jsx'
+import './vitrine.css'
+import './acesso.css'
 import { Campo, CampoSenha, Marca, useAviso, useDados, Carregando } from '../components/ui.jsx'
 import { mascaraDoc, mascaraFone, mascaraCep, validarDoc, soDigitos } from '../lib/util.js'
 
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ')
 
 function Moldura({ children }) {
+  const raiz = useRef(null)
+  useParallax(raiz)
   return (
-    <div className="acesso">
+    <div className="acesso vt" ref={raiz}>
       <div className="acesso-arte">
-        <span className="arte-circulo c1" /><span className="arte-circulo c2" /><span className="arte-circulo c3" />
+        <span className="arte-circulo c1" /><span className="arte-circulo c2" />
         <div className="arte-conteudo">
-          <img src="./icon.svg" alt="" />
-          <div className="marca-nome">ORAL SCAN</div>
-          <div className="marca-sub">Dra. Tamires Bueno</div>
-          <h2 className="arte-titulo">Escaneamento intraoral com <em>precisão</em> e cuidado.</h2>
-          <p className="suave">Agende, acompanhe e organize seus escaneamentos em um só lugar.</p>
-          <ul className="arte-lista">
-            <li>Na clínica ou no seu consultório</li>
-            <li>Horários reais, sem conflito de agenda</li>
-            <li>Créditos e notas fiscais sempre à mão</li>
-          </ul>
+          <Link to="/" className="arte-marca">
+            <img src="./icon.svg" alt="" />
+            <span><span className="marca-nome">ORAL SCAN</span><span className="marca-sub">Dra. Tamires Bueno</span></span>
+          </Link>
+          <span className="vt-selo"><span className="vt-ponto" />Escaneamento intraoral em Bauru e região</span>
+          <h2 className="arte-titulo">Agende seus escaneamentos com <em>precisão</em> e cuidado.</h2>
+          <p className="suave arte-sub">Compre créditos, escolha o horário e acompanhe tudo pelo app.</p>
         </div>
+        <HeroiDemo />
       </div>
       <div className="acesso-form">
         <div className="acesso-caixa">
