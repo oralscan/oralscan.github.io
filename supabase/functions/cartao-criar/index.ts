@@ -11,7 +11,7 @@ const cors = {
 }
 
 // para onde o Mercado Pago pode devolver o dentista depois de pagar
-const ORIGENS = ['https://oralscan.github.io/', 'http://localhost:5180/']
+const ORIGENS = ['https://oralscan.app.br/', 'https://www.oralscan.app.br/', 'https://oralscan.github.io/', 'http://localhost:5180/']
 const PARCELAS_MAX = 12 // juros do parcelamento ficam com quem parcela (padrão do Mercado Pago)
 
 Deno.serve(async (req) => {
