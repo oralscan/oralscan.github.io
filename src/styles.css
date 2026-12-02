@@ -409,6 +409,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @media (hover: hover) { .formas-pagamento button:not(.on):hover { border-color: rgba(29, 111, 116, .4); } }
 .lista-cartao { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--suave); }
 .lista-cartao strong { color: var(--texto); }
+.combo-brinde { align-self: flex-start; background: #fdf1e7; color: #9a5a2b; border: 1px solid #f1d3bb; border-radius: 999px; padding: 3px 10px; font-size: .82rem; font-weight: 600; }
 
 /* ---------- tipos de crédito e produtos impressos ---------- */
 .creditos-tipos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

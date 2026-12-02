@@ -4,7 +4,7 @@ import { Campo, Carregando, Modal, Selo, useAviso, useDados, Vazio } from '../..
 import { hoje, moeda, dataYmdBR, dataHoraCurta } from '../../lib/tempo.js'
 import { MODALIDADE, precoAtual, plural, TIPO_COMBO, tipoDe } from '../../lib/util.js'
 
-const NOVO = { tipo: 'scanner', nome: '', descricao: '', qtd_creditos: 5, preco: 0, preco_promocional: null, promocao_ate: null, validade_dias: 180, condicoes: '', modalidade: 'ambos', ativo: true }
+const NOVO = { tipo: 'scanner', nome: '', descricao: '', qtd_creditos: 5, preco: 0, preco_promocional: null, promocao_de: null, promocao_ate: null, brinde_creditos: 0, venda_de: null, venda_ate: null, validade_dias: 180, condicoes: '', modalidade: 'ambos', ativo: true }
 
 export default function CombosAdmin() {
   const avisar = useAviso()
@@ -20,8 +20,9 @@ export default function CombosAdmin() {
     e.preventDefault()
     try {
       const c = { ...ed }
-      if (!c.preco_promocional) { c.preco_promocional = null; c.promocao_ate = null }
-      if (!c.promocao_ate) c.promocao_ate = null
+      if (!c.preco_promocional) { c.preco_promocional = null; c.promocao_de = null; c.promocao_ate = null; c.brinde_creditos = 0 }
+      for (const k of ['promocao_de', 'promocao_ate', 'venda_de', 'venda_ate']) if (!c[k]) c[k] = null
+      c.brinde_creditos = Number(c.brinde_creditos) || 0
       await api.salvarCombo(c); avisar('Combo salvo.'); setEd(null); recarregar()
     } catch (er) { avisar(er.message, 'erro') }
   }
@@ -49,7 +50,8 @@ export default function CombosAdmin() {
                 <div className="combo-preco">{atual < c.preco && <s>{moeda(c.preco)}</s>}{moeda(atual)}</div>
                 <div className="pequeno"><Selo cor={c.tipo === 'adicional' ? 'amarelo' : c.tipo === 'relatorio' ? 'azul' : 'primaria'}>{tipoDe(c).rotulo}</Selo></div>
                 <div className="suave pequeno">{c.tipo === 'adicional' ? 'Escolhido no agendamento, pago à parte' : `${plural(c.qtd_creditos, tipoDe(c).un[0], tipoDe(c).un[1])} · validade ${c.validade_dias} dias · ${MODALIDADE[c.modalidade]}`}</div>
-                {c.preco_promocional != null && <div className="pequeno"><Selo cor="amarelo">Promoção {moeda(c.preco_promocional)}{c.promocao_ate ? ` até ${dataYmdBR(c.promocao_ate)}` : ''}</Selo></div>}
+                {c.preco_promocional != null && <div className="pequeno"><Selo cor="amarelo">Promoção {moeda(c.preco_promocional)}{c.promocao_de && c.promocao_de === c.promocao_ate ? ` só em ${dataYmdBR(c.promocao_de)}` : `${c.promocao_de ? ` de ${dataYmdBR(c.promocao_de)}` : ''}${c.promocao_ate ? ` até ${dataYmdBR(c.promocao_ate)}` : ''}`}{c.brinde_creditos > 0 ? ` + ${c.brinde_creditos} de brinde` : ''}</Selo></div>}
+                {(c.venda_de || c.venda_ate) && <div className="pequeno"><Selo cor="azul">À venda {c.venda_de && c.venda_de === c.venda_ate ? `só em ${dataYmdBR(c.venda_de)}` : `${c.venda_de ? `de ${dataYmdBR(c.venda_de)} ` : ''}${c.venda_ate ? `até ${dataYmdBR(c.venda_ate)}` : ''}`}</Selo></div>}
                 {c.descricao && <div className="pequeno">{c.descricao}</div>}
                 <div className="linha mt">
                   <button className="btn btn-pequeno" onClick={() => { setDesconto(''); setEd({ ...c }) }}>Editar</button>
@@ -115,7 +117,16 @@ export default function CombosAdmin() {
                   </div>
                 </Campo>
                 <Campo rotulo="Preço promocional (R$)" dica="Vazio = sem promoção"><input type="number" min={0} step="0.01" value={ed.preco_promocional ?? ''} onChange={set('preco_promocional', true)} /></Campo>
+                <Campo rotulo="Promoção vale a partir de" dica="Vazio = já vale"><input type="date" value={ed.promocao_de || ''} onChange={set('promocao_de')} /></Campo>
                 <Campo rotulo="Promoção válida até" dica="Vazio = sem data final"><input type="date" value={ed.promocao_ate || ''} onChange={set('promocao_ate')} /></Campo>
+                {ed.tipo !== 'adicional' && <Campo rotulo="Escaneamentos de brinde" dica="Créditos extras de escaneamento para quem comprar na promoção"><input type="number" min={0} value={ed.brinde_creditos ?? 0} onChange={set('brinde_creditos', true)} /></Campo>}
+              </div>
+            </div>
+            <div className="cartao pilha" style={{ boxShadow: 'none', background: 'var(--fundo)' }}>
+              <strong>Período de venda</strong>
+              <div className="form">
+                <Campo rotulo="À venda a partir de" dica="Vazio = sempre"><input type="date" value={ed.venda_de || ''} onChange={set('venda_de')} /></Campo>
+                <Campo rotulo="À venda até" dica="Vazio = sempre"><input type="date" value={ed.venda_ate || ''} onChange={set('venda_ate')} /></Campo>
               </div>
             </div>
             <label className="check"><input type="checkbox" checked={ed.ativo} onChange={(e) => setEd({ ...ed, ativo: e.target.checked })} /> Combo ativo (visível para compra)</label>

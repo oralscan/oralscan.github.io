@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js'
 import { Carregando, Modal, Selo, useAviso, useDados, Vazio } from '../../components/ui.jsx'
 import { hoje, dataCurta, dataYmdBR } from '../../lib/tempo.js'
 import { moeda } from '../../lib/tempo.js'
-import { MODALIDADE, precoAtual, STATUS_COMPRA, plural, TIPO_COMBO, tipoDe } from '../../lib/util.js'
+import { MODALIDADE, precoAtual, brindeAtual, aVenda, STATUS_COMPRA, plural, TIPO_COMBO, tipoDe } from '../../lib/util.js'
 import { BotaoNota } from './Inicio.jsx'
 import { useSessao } from '../../App.jsx'
 import { CamposEssenciais, perfilCompleto } from '../Acesso.jsx'
@@ -32,7 +32,8 @@ export default function Combos() {
   }
   const { dados, carregando } = useDados(async () => {
     const [combos, compras] = await Promise.all([api.combos(), api.minhasCompras()])
-    return { combos: combos.filter((c) => c.ativo && c.tipo !== 'adicional'), adicionais: combos.filter((c) => c.ativo && c.tipo === 'adicional'), compras }
+    const hj = hoje()
+    return { combos: combos.filter((c) => aVenda(c, hj) && c.tipo !== 'adicional'), adicionais: combos.filter((c) => c.ativo && c.tipo === 'adicional'), compras }
   })
   if (carregando || !dados) return <Carregando />
   const hj = hoje()
@@ -75,20 +76,23 @@ export default function Combos() {
                 {lista.map((c) => {
                   const preco = precoAtual(c, hj)
                   const promo = preco < Number(c.preco)
+                  const brinde = brindeAtual(c, hj)
+                  const soHoje = promo && c.promocao_ate === hj
                   return (
                     <div className="cartao combo" key={c.id}>
-                      {promo && <span className="combo-fita"><Selo cor="amarelo">Promoção</Selo></span>}
+                      {promo && <span className="combo-fita"><Selo cor="amarelo">{soHoje ? 'Só hoje' : 'Promoção'}</Selo></span>}
                       <h3>{c.nome}</h3>
                       <div className="combo-preco">{promo && <s>{moeda(c.preco)}</s>}{moeda(preco)}</div>
                       <div className="suave pequeno">{plural(c.qtd_creditos, t.un[0], t.un[1])}{c.qtd_creditos > 1 ? ` · ${moeda(preco / c.qtd_creditos)} cada` : ''}</div>
+                      {brinde > 0 && <div className="combo-brinde">🎁 + {plural(brinde, 'escaneamento', 'escaneamentos')} de brinde</div>}
                       {c.descricao && <p style={{ margin: 0 }}>{c.descricao}</p>}
                       <ul className="pequeno suave" style={{ margin: 0, paddingLeft: 18 }}>
                         <li>Validade: {c.validade_dias} dias após o pagamento</li>
                         {tipo !== 'relatorio' && <li>Atendimento: {MODALIDADE[c.modalidade]}</li>}
-                        {promo && c.promocao_ate && <li>Promoção até {dataYmdBR(c.promocao_ate)}</li>}
+                        {promo && c.promocao_ate && <li>{soHoje ? 'Preço de lançamento: válido só hoje' : `Promoção até ${dataYmdBR(c.promocao_ate)}`}</li>}
                       </ul>
                       {c.condicoes && <div className="pequeno suave">{c.condicoes}</div>}
-                      <button className="btn btn-primario mt" onClick={() => abrir({ ...c, valor: preco })}>Comprar</button>
+                      <button className="btn btn-primario mt" onClick={() => abrir({ ...c, valor: preco, brinde })}>Comprar</button>
                     </div>
                   )
                 })}
@@ -136,7 +140,7 @@ export default function Combos() {
           <form className="pilha" onSubmit={comprar}>
             <dl className="resumo">
               <dt>Combo</dt><dd>{escolhido.nome}</dd>
-              <dt>Inclui</dt><dd>{plural(escolhido.qtd_creditos, tipoDe(escolhido).un[0], tipoDe(escolhido).un[1])}</dd>
+              <dt>Inclui</dt><dd>{plural(escolhido.qtd_creditos, tipoDe(escolhido).un[0], tipoDe(escolhido).un[1])}{escolhido.brinde > 0 ? ` + ${plural(escolhido.brinde, 'escaneamento', 'escaneamentos')} de brinde` : ''}</dd>
               <dt>Validade</dt><dd>{escolhido.validade_dias} dias após o pagamento</dd>
               {escolhido.tipo !== 'relatorio' && <><dt>Atendimento</dt><dd>{MODALIDADE[escolhido.modalidade]}</dd></>}
               <dt>Total</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(escolhido.valor)}</dd>

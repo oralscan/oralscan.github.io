@@ -1,6 +1,7 @@
 // MODO DEMONSTRAÇÃO: mesmas regras do banco real, mas os dados ficam só neste navegador.
 import { dataHora, hoje, somaDias, ymd, hm, diaSemana, minutos, addMin } from './tempo.js'
 import { folgas } from './agenda.js'
+import { emPromocao, aVenda } from './util.js'
 
 const CHAVE = 'oralscan-demo-v4'
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2))
@@ -90,6 +91,9 @@ function liberar(db, compraId, transacao) {
   const validade = somaDias(hoje(), c.validade_dias)
   for (let i = 0; i < c.qtd_creditos; i++) {
     db.creditos.push({ id: uid(), tipo: c.tipo || 'scanner', compra_id: c.id, dentista_id: c.dentista_id, modalidade: c.modalidade, validade, status: 'disponivel', agendamento_id: null, criado_em: new Date().toISOString() })
+  }
+  for (let i = 0; i < (c.brinde_creditos || 0); i++) {
+    db.creditos.push({ id: uid(), tipo: 'scanner', compra_id: c.id, dentista_id: c.dentista_id, modalidade: c.modalidade, validade, status: 'disponivel', agendamento_id: null, criado_em: new Date().toISOString() })
   }
 }
 
@@ -293,10 +297,10 @@ export function criarApiDemo() {
       return c
     }),
     criarCompra: (comboId) => run(() => {
-      const cb = db.combos.find((x) => x.id === comboId && x.ativo && x.tipo !== 'adicional')
+      const cb = db.combos.find((x) => x.id === comboId && aVenda(x, hoje()) && x.tipo !== 'adicional')
       if (!cb) throw new Error('Combo indisponível.')
-      const promo = cb.preco_promocional != null && (!cb.promocao_ate || cb.promocao_ate >= hoje())
-      const c = { id: uid(), tipo: cb.tipo || 'scanner', dentista_id: db.sessao, combo_id: cb.id, combo_nome: cb.nome, qtd_creditos: cb.qtd_creditos, modalidade: cb.modalidade, validade_dias: cb.validade_dias, valor: promo ? cb.preco_promocional : cb.preco, status: 'pendente', gateway: 'manual', transacao_id: null, pix_copia_cola: null, pix_qr_base64: null, pago_em: null, nf_path: null, criado_em: new Date().toISOString() }
+      const promo = emPromocao(cb, hoje())
+      const c = { id: uid(), tipo: cb.tipo || 'scanner', dentista_id: db.sessao, combo_id: cb.id, combo_nome: cb.nome, qtd_creditos: cb.qtd_creditos, modalidade: cb.modalidade, validade_dias: cb.validade_dias, valor: promo ? cb.preco_promocional : cb.preco, brinde_creditos: promo ? Number(cb.brinde_creditos || 0) : 0, status: 'pendente', gateway: 'manual', transacao_id: null, pix_copia_cola: null, pix_qr_base64: null, pago_em: null, nf_path: null, criado_em: new Date().toISOString() }
       db.compras.push(c); audit('compras', c.id, 'INSERT', c)
       return c
     }),

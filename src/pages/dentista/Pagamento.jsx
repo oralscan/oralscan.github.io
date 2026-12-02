@@ -107,7 +107,7 @@ export default function Pagamento() {
       <div className="cartao centro pilha" style={{ alignItems: 'center' }}>
         <div style={{ fontSize: 48 }}>🎉</div>
         <h1>Pagamento confirmado</h1>
-        <p className="suave">{plural(compra.qtd_creditos, 'crédito', 'créditos')} do <strong>{compra.combo_nome}</strong> {compra.qtd_creditos === 1 ? 'já está' : 'já estão'} na sua conta.</p>
+        <p className="suave">{plural(compra.qtd_creditos + (compra.brinde_creditos || 0), 'crédito', 'créditos')} do <strong>{compra.combo_nome}</strong>{compra.brinde_creditos > 0 ? ` (com ${compra.brinde_creditos} de brinde)` : ''} {compra.qtd_creditos + (compra.brinde_creditos || 0) === 1 ? 'já está' : 'já estão'} na sua conta.</p>
         <Link className="btn btn-primario" to="/agendar">Agendar agora</Link>
       </div>
     )
@@ -135,7 +135,7 @@ export default function Pagamento() {
       </div>
       <dl className="resumo">
         <dt>{compra.tipo === 'adicional' ? 'Itens' : 'Combo'}</dt><dd>{compra.tipo === 'adicional' ? compra.combo_nome.replace(/^Adicionais: /, '') : compra.combo_nome}</dd>
-        {compra.tipo === 'adicional' ? <><dt>Referente a</dt><dd>Agendamento com produtos impressos</dd></> : <><dt>Créditos</dt><dd>{compra.qtd_creditos}</dd></>}
+        {compra.tipo === 'adicional' ? <><dt>Referente a</dt><dd>Agendamento com produtos impressos</dd></> : <><dt>Créditos</dt><dd>{compra.qtd_creditos}{compra.brinde_creditos > 0 ? ` + ${plural(compra.brinde_creditos, 'escaneamento', 'escaneamentos')} de brinde` : ''}</dd></>}
         <dt>Valor</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(compra.valor)}</dd>
       </dl>
       <div className={`formas-pagamento ${CARTAO_ATIVO ? 'tres' : ''}`} role="tablist" aria-label="Forma de pagamento">

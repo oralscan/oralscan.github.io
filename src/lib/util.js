@@ -87,8 +87,14 @@ export function linkWhats(numero, texto) {
   return `https://wa.me/${n}?text=${encodeURIComponent(texto)}`
 }
 
-export const precoAtual = (c, hojeYmd) =>
-  c.preco_promocional != null && (!c.promocao_ate || c.promocao_ate >= hojeYmd) ? Number(c.preco_promocional) : Number(c.preco)
+// promoção vale entre promocao_de e promocao_ate (vazios = sem limite)
+export const emPromocao = (c, hojeYmd) =>
+  c.preco_promocional != null && (!c.promocao_de || c.promocao_de <= hojeYmd) && (!c.promocao_ate || c.promocao_ate >= hojeYmd)
+export const precoAtual = (c, hojeYmd) => (emPromocao(c, hojeYmd) ? Number(c.preco_promocional) : Number(c.preco))
+// escaneamentos de brinde para quem compra durante a promoção
+export const brindeAtual = (c, hojeYmd) => (emPromocao(c, hojeYmd) ? Number(c.brinde_creditos || 0) : 0)
+// combo à venda hoje (venda_de / venda_ate vazios = sempre)
+export const aVenda = (c, hojeYmd) => c.ativo && (!c.venda_de || c.venda_de <= hojeYmd) && (!c.venda_ate || c.venda_ate >= hojeYmd)
 
 export function resumoCreditos(creditos, hojeYmd) {
   const r = { disponiveis: 0, usados: 0, vencidos: 0, estornados: 0, total: creditos.length, proxVencimento: null, porTipo: { scanner: 0, scanner_relatorio: 0, relatorio: 0 } }
