@@ -70,7 +70,7 @@ export default function Vendas() {
       if (tipo === 'estornar') await api.estornarCompra(c.id)
       if (tipo === 'cancelar') await api.cancelarCompra(c.id)
       const titulo = { liberar: 'Pagamento confirmado e créditos liberados.', estornar: 'Estorno registrado; créditos não usados foram cancelados.', cancelar: 'Compra cancelada.' }[tipo]
-      avisar(titulo); setAcao(null); recarregar(); oferecerAviso(tipo, c, titulo)
+      avisar(titulo); setAcao(null); recarregar(); window.dispatchEvent(new Event('pedidos-mudaram')); oferecerAviso(tipo, c, titulo)
     } catch (er) { avisar(er.message, 'erro') }
   }
   async function anexar(e) {

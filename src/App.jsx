@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import { Routes, Route, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { api } from './lib/api.js'
 import { Carregando, Marca } from './components/ui.jsx'
 import { Entrar, Cadastro, Recuperar, NovaSenha, Privacidade } from './pages/Acesso.jsx'
@@ -17,6 +17,7 @@ import Bloqueios from './pages/admin/Bloqueios.jsx'
 import Dentistas from './pages/admin/Dentistas.jsx'
 import CombosAdmin from './pages/admin/CombosAdmin.jsx'
 import Vendas from './pages/admin/Vendas.jsx'
+import Pedidos from './pages/admin/Pedidos.jsx'
 import CreditosAdmin from './pages/admin/CreditosAdmin.jsx'
 import Configuracoes from './pages/admin/Configuracoes.jsx'
 import Historico from './pages/admin/Historico.jsx'
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="/admin/bloqueios" element={<Bloqueios />} />
             <Route path="/admin/dentistas" element={<Dentistas />} />
             <Route path="/admin/combos" element={<CombosAdmin />} />
+            <Route path="/admin/pedidos" element={<Pedidos />} />
             <Route path="/admin/vendas" element={<Vendas />} />
             <Route path="/admin/creditos" element={<CreditosAdmin />} />
             <Route path="/admin/config" element={<Configuracoes />} />
@@ -161,6 +163,7 @@ function LayoutDentista() {
 
 const MENU_ADMIN = [
   ['/admin', 'Painel'],
+  ['/admin/pedidos', 'Pedidos'],
   ['/admin/agenda', 'Agenda'],
   ['/admin/agendamentos', 'Agendamentos'],
   ['/admin/bloqueios', 'Bloqueios'],
@@ -176,13 +179,24 @@ function LayoutAdmin() {
   const [aberto, setAberto] = useState(false)
   const { perfil } = useSessao()
   const nav = useNavigate()
+  const local = useLocation()
+  const [pendentes, setPendentes] = useState(0)
+  useEffect(() => {
+    let vivo = true
+    const contar = () => api.compras().then((cs) => vivo && setPendentes(cs.filter((c) => c.status === 'pendente').length)).catch(() => {})
+    contar()
+    window.addEventListener('pedidos-mudaram', contar)
+    return () => { vivo = false; window.removeEventListener('pedidos-mudaram', contar) }
+  }, [local.pathname])
   return (
     <div className="app-admin">
       <aside className={`lateral ${aberto ? 'aberta' : ''}`}>
         <div className="lateral-marca"><Marca /></div>
         <nav>
           {MENU_ADMIN.map(([to, rot]) => (
-            <NavLink key={to} to={to} end onClick={() => setAberto(false)} className={({ isActive }) => `lateral-item ${isActive ? 'ativo' : ''}`}>{rot}</NavLink>
+            <NavLink key={to} to={to} end onClick={() => setAberto(false)} className={({ isActive }) => `lateral-item ${isActive ? 'ativo' : ''}`}>
+              {rot}{to === '/admin/pedidos' && pendentes > 0 && <span className="contador">{pendentes}</span>}
+            </NavLink>
           ))}
         </nav>
         <div className="lateral-pe">
@@ -195,6 +209,7 @@ function LayoutAdmin() {
         <header className="topo topo-admin">
           <button className="btn-icone menu-btn" onClick={() => setAberto(true)} aria-label="Abrir menu">☰</button>
           <Marca sub={false} />
+          {pendentes > 0 && <button className="topo-pedidos" onClick={() => nav('/admin/pedidos')}>{pendentes} {pendentes === 1 ? 'pedido' : 'pedidos'} a confirmar</button>}
         </header>
         <main className="conteudo conteudo-admin"><Outlet /></main>
       </div>

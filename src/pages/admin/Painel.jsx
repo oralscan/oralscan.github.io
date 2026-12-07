@@ -105,7 +105,7 @@ export default function Painel() {
             )}
           </div>
           <div className="cartao">
-            <div className="cartao-titulo"><h2>Pagamentos pendentes</h2><Link className="pequeno" to="/admin/vendas">Vendas</Link></div>
+            <div className="cartao-titulo"><h2>Pagamentos pendentes</h2><Link className="pequeno" to="/admin/pedidos">Confirmar pedidos</Link></div>
             {pendentes.length === 0 ? <Vazio titulo="Nenhum pagamento pendente" /> : (
               <div className="pilha">
                 {pendentes.slice(0, 5).map((c) => (

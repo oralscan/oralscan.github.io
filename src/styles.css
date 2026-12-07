@@ -430,3 +430,19 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .qtd button { width: 30px; height: 30px; border: 0; background: none; font-size: 1.05rem; cursor: pointer; color: var(--primaria-escura); border-radius: 50%; }
 .qtd button:hover { background: var(--primaria-clara); }
 .qtd b { min-width: 18px; text-align: center; }
+
+/* Pedidos (admin) */
+.contador { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 99px; background: var(--rose); color: #fff; font-size: .72rem; font-weight: 700; vertical-align: 1px; }
+.topo-pedidos { margin-left: auto; border: 0; border-radius: 99px; padding: 6px 12px; background: var(--amarelo-fundo); color: var(--amarelo); font-weight: 700; font-size: .8rem; cursor: pointer; }
+.pedidos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.pedido { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.pedido-pendente { border-color: var(--amarelo); border-left-width: 4px; }
+.pedido-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pedido-quem { display: flex; flex-direction: column; gap: 2px; }
+.pedido-quem strong { font-size: 1.08rem; }
+.pedido-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--cinza-fundo); border-radius: 12px; padding: 12px 14px; }
+.pedido-combo { font-weight: 600; }
+.pedido-valor { font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
+.pedido-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.pedido-acoes .btn-primario { flex: 1 1 100%; }
+.pedido-acoes .btn:not(.btn-primario) { flex: 1; }

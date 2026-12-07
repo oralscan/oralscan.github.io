@@ -168,7 +168,7 @@ export function criarApiDemo() {
   const notifica = () => ouvintes.forEach((cb) => cb(usuario()))
   const comDentista = (x) => {
     const p = db.perfis.find((d) => d.id === x.dentista_id)
-    return { ...x, dentista: p ? { nome: p.nome, clinica: p.clinica, whatsapp: p.whatsapp, telefone: p.telefone, email: p.email } : null }
+    return { ...x, dentista: p ? { nome: p.nome, clinica: p.clinica, whatsapp: p.whatsapp, telefone: p.telefone, email: p.email, cro: p.cro, cro_uf: p.cro_uf } : null }
   }
   const run = (fn) => { try { const r = fn(); salvar(); return espera(r ?? null) } catch (e) { return Promise.reject(e) } }
 
