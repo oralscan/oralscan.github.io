@@ -1,3 +1,5 @@
+function autorizarEmail() { testarAviso(); } // rode esta para autorizar o envio de e-mail
+
 /**
  * ORAL SCAN – recebe as vendas do app (webhook do Supabase) e grava na planilha.
  *
