@@ -54,6 +54,7 @@ function processar(e) {
     const d = JSON.parse(e.postData.contents || '{}');
     if (d.token !== TOKEN) return resposta({ ok: false, erro: 'token inválido' });
     if (d.tipo === 'dentista') return gravarDentista(d);
+    if (d.tipo === 'comprovante') { avisarComprovante(d); return resposta({ ok: true }); }
     const aba = obterAba();
     const linha = [
       d.compra_id, data(d.criado_em), data(d.pago_em), traduz(d.status), d.nome, d.email, d.whatsapp,
@@ -203,4 +204,30 @@ function forma(d) {
   if (d.forma === 'credit_card') return 'Cartão de crédito (' + (Number(d.parcelas) || 1) + 'x)';
   if (d.forma === 'debit_card') return 'Cartão de débito';
   return d.gateway === 'mercadopago' ? 'PIX Mercado Pago' : 'PIX manual';
+}
+
+// E-mail quando o dentista anexa o comprovante de pagamento no app.
+function avisarComprovante(d) {
+  if (!AVISO_EMAILS) return;
+  const valor = Number(d.valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const dig = so(d.whatsapp);
+  const zap = dig ? 'https://wa.me/' + (dig.length <= 11 ? '55' + dig : dig) : '';
+  const esc = (x) => String(x || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const linhaT = (r, v) => v ? '<tr><td style="color:#667;padding:4px 12px 4px 0">' + r + '</td><td style="padding:4px 0"><b>' + esc(v) + '</b></td></tr>' : '';
+  const botao = (url, txt, cor) => '<a href="' + url + '" style="display:inline-block;background:' + cor + ';color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;margin:6px 8px 0 0">' + txt + '</a>';
+  const html =
+    '<div style="font-family:Arial,sans-serif;font-size:15px;color:#223">' +
+    '<h2 style="color:#14555a;margin:0 0 6px">' + (d.troca ? 'Comprovante atualizado' : 'Comprovante de pagamento recebido') + '</h2>' +
+    '<p style="margin:0 0 12px">' + esc(d.nome) + ' anexou o comprovante no app. Confira se o valor caiu e confirme o pagamento em <b>Pedidos</b> para liberar os créditos.</p>' +
+    '<table style="border-collapse:collapse">' +
+    linhaT('Dentista', d.nome) + linhaT('Clínica', d.clinica) + linhaT('CRO', d.cro) + linhaT('WhatsApp', fone(d.whatsapp)) +
+    linhaT('Combo', d.combo) + linhaT('Valor', valor) +
+    '</table>' +
+    botao(LINK_VENDAS, 'Ver comprovante e confirmar', '#14838f') + (zap ? botao(zap, 'Chamar no WhatsApp', '#25a244') : '') +
+    '</div>';
+  MailApp.sendEmail({ to: AVISO_EMAILS, subject: 'Comprovante recebido: ' + d.nome + ' - ' + d.combo + ' - ' + valor, htmlBody: html, name: 'Oral Scan' });
+}
+
+function testarAvisoComprovante() {
+  avisarComprovante({ nome: 'Dentista Teste', clinica: 'Clínica Teste', cro: '12345/SP', whatsapp: '(14) 99677-2440', combo: 'Combo 5 escaneamentos', valor: 600 });
 }
