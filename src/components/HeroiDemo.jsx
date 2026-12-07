@@ -65,7 +65,7 @@ function Tela({ id, fase }) {
           <div className="hd-ola">Combos</div>
           {[['Avulso', '1 crédito', ''], ['Combo 5', '5 créditos', 'Popular'], ['Combo 10', '10 créditos', 'Melhor preço']].map(([n, q, selo], i) => (
             <div key={n} className={`hd-opcao hd-i ${i === 1 && fase ? 'on' : ''}`}>
-              <div><b>{n}</b><small>{q} · validade de 6 meses</small></div>
+              <div><b>{n}</b><small>{q} · sem validade</small></div>
               {selo && <em>{selo}</em>}
             </div>
           ))}

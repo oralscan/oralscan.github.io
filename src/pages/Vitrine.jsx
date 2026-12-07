@@ -21,7 +21,7 @@ const SERVICOS = [
 ]
 
 const PASSOS = [
-  ['Escolha um combo', 'Créditos de escaneamento com validade e preço por uso mais baixo.'],
+  ['Escolha um combo', 'Créditos de escaneamento sem validade e com preço por uso mais baixo.'],
   ['Pague por PIX', 'Assim que o pagamento é confirmado, os créditos entram na sua conta.'],
   ['Agende o horário', 'Só aparecem horários realmente livres — sem conflito, sem ligação.'],
   ['Escaneamento feito', 'A Dra. Tamires realiza o escaneamento e o crédito é baixado.'],
@@ -30,7 +30,7 @@ const PASSOS = [
 const DUVIDAS = [
   ['Com quanta antecedência preciso agendar?', 'Os horários abrem com pelo menos 48 horas de antecedência, para garantir a organização da agenda e o deslocamento quando o atendimento é no seu consultório.'],
   ['Vocês vão até o meu consultório?', 'Sim. Você escolhe entre atender na sede ou no seu consultório, dentro das regiões atendidas. O app já calcula o tempo de deslocamento e só mostra horários possíveis.'],
-  ['Como funcionam os créditos?', 'Cada escaneamento usa um crédito. Os combos têm validade e você acompanha saldo, vencimento e histórico pelo app.'],
+  ['Como funcionam os créditos?', 'Cada escaneamento usa um crédito. Os créditos não vencem: ficam com você até usar, e você acompanha saldo e histórico pelo app.'],
   ['Recebo nota fiscal?', 'Sim. A nota fiscal de cada compra fica disponível para download dentro do app.'],
   ['E se eu precisar remarcar?', 'Pelo app você solicita a alteração e a clínica confirma com você pelo WhatsApp.'],
   ['Meus dados e os dos pacientes estão protegidos?', 'Sim. O app segue a LGPD: os dados ficam em ambiente protegido e são usados apenas para o atendimento.'],

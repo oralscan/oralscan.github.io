@@ -49,7 +49,7 @@ export default function CombosAdmin() {
                 <div className="linha-entre"><h3 style={{ margin: 0 }}>{c.nome}</h3><Selo cor={c.ativo ? 'verde' : 'cinza'}>{c.ativo ? 'Ativo' : 'Desativado'}</Selo></div>
                 <div className="combo-preco">{atual < c.preco && <s>{moeda(c.preco)}</s>}{moeda(atual)}</div>
                 <div className="pequeno"><Selo cor={c.tipo === 'adicional' ? 'amarelo' : c.tipo === 'relatorio' ? 'azul' : 'primaria'}>{tipoDe(c).rotulo}</Selo></div>
-                <div className="suave pequeno">{c.tipo === 'adicional' ? 'Escolhido no agendamento, pago à parte' : `${plural(c.qtd_creditos, tipoDe(c).un[0], tipoDe(c).un[1])} · validade ${c.validade_dias} dias · ${MODALIDADE[c.modalidade]}`}</div>
+                <div className="suave pequeno">{c.tipo === 'adicional' ? 'Escolhido no agendamento, pago à parte' : `${plural(c.qtd_creditos, tipoDe(c).un[0], tipoDe(c).un[1])} · sem validade · ${MODALIDADE[c.modalidade]}`}</div>
                 {c.preco_promocional != null && <div className="pequeno"><Selo cor="amarelo">Promoção {moeda(c.preco_promocional)}{c.promocao_de && c.promocao_de === c.promocao_ate ? ` só em ${dataYmdBR(c.promocao_de)}` : `${c.promocao_de ? ` de ${dataYmdBR(c.promocao_de)}` : ''}${c.promocao_ate ? ` até ${dataYmdBR(c.promocao_ate)}` : ''}`}{c.brinde_creditos > 0 ? ` + ${c.brinde_creditos} de brinde` : ''}</Selo></div>}
                 {(c.venda_de || c.venda_ate) && <div className="pequeno"><Selo cor="azul">À venda {c.venda_de && c.venda_de === c.venda_ate ? `só em ${dataYmdBR(c.venda_de)}` : `${c.venda_de ? `de ${dataYmdBR(c.venda_de)} ` : ''}${c.venda_ate ? `até ${dataYmdBR(c.venda_ate)}` : ''}`}</Selo></div>}
                 {c.descricao && <div className="pequeno">{c.descricao}</div>}
@@ -99,7 +99,6 @@ export default function CombosAdmin() {
               <Campo rotulo="Descrição dos serviços incluídos" largo><textarea value={ed.descricao || ''} onChange={set('descricao')} /></Campo>
               {ed.tipo !== 'adicional' && <Campo rotulo="Quantidade de créditos *"><input type="number" min={1} required value={ed.qtd_creditos} onChange={set('qtd_creditos', true)} /></Campo>}
               <Campo rotulo="Valor de venda (R$) *"><input type="number" min={0} step="0.01" required value={ed.preco} onChange={set('preco', true)} /></Campo>
-              <Campo rotulo="Validade dos créditos (dias) *"><input type="number" min={1} required value={ed.validade_dias} onChange={set('validade_dias', true)} /></Campo>
               <Campo rotulo="Modalidade de atendimento">
                 <select value={ed.modalidade} onChange={set('modalidade')}>
                   <option value="ambos">Sede ou externo</option><option value="sede">Somente na sede</option><option value="externo">Somente externo</option>

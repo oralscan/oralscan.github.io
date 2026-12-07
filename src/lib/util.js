@@ -96,6 +96,10 @@ export const brindeAtual = (c, hojeYmd) => (emPromocao(c, hojeYmd) ? Number(c.br
 // combo à venda hoje (venda_de / venda_ate vazios = sempre)
 export const aVenda = (c, hojeYmd) => c.ativo && (!c.venda_de || c.venda_de <= hojeYmd) && (!c.venda_ate || c.venda_ate >= hojeYmd)
 
+// créditos não vencem: validade 9999-12-31 = fica com o dentista até usar
+export const SEM_VALIDADE = '9999-12-31'
+export const semValidade = (v) => !v || v >= '9999-01-01'
+
 export function resumoCreditos(creditos, hojeYmd) {
   const r = { disponiveis: 0, usados: 0, vencidos: 0, estornados: 0, total: creditos.length, proxVencimento: null, porTipo: { scanner: 0, scanner_relatorio: 0, relatorio: 0 } }
   for (const c of creditos) {
@@ -105,7 +109,7 @@ export function resumoCreditos(creditos, hojeYmd) {
     else {
       r.disponiveis++
       r.porTipo[c.tipo || 'scanner'] = (r.porTipo[c.tipo || 'scanner'] || 0) + 1
-      if (!r.proxVencimento || c.validade < r.proxVencimento) r.proxVencimento = c.validade
+      if (!semValidade(c.validade) && (!r.proxVencimento || c.validade < r.proxVencimento)) r.proxVencimento = c.validade
     }
   }
   return r

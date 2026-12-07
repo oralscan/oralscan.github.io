@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../../lib/api.js'
 import { Campo, Carregando, Kpi, Selo, useDados, Vazio } from '../../components/ui.jsx'
 import { hoje, dataCurta, dataYmdBR, hm } from '../../lib/tempo.js'
-import { resumoCreditos } from '../../lib/util.js'
+import { resumoCreditos, semValidade } from '../../lib/util.js'
 import { exportarExcel } from '../../lib/exportar.js'
 
 const situacao = (c, hj) => c.status === 'usado' ? ['Utilizado', 'azul'] : c.status === 'estornado' ? ['Estornado', 'vermelho'] : c.validade < hj ? ['Vencido', 'cinza'] : ['Disponível', 'verde']
@@ -34,7 +34,7 @@ export default function CreditosAdmin() {
   function excel() {
     exportarExcel(`creditos_${hj}`, {
       Créditos: lista.map(linha).map(({ c, compra, ag, sit: s }) => ({
-        'ID crédito': c.id, Dentista: nome(c.dentista_id), Situação: s[0], Validade: dataYmdBR(c.validade),
+        'ID crédito': c.id, Dentista: nome(c.dentista_id), Situação: s[0], Validade: semValidade(c.validade) ? 'Sem validade' : dataYmdBR(c.validade),
         'Compra de origem': compra ? `${compra.combo_nome} – ${dataCurta(compra.criado_em)}` : c.compra_id, 'ID transação': compra?.transacao_id || '',
         'Usado no agendamento': ag ? `${dataCurta(ag.inicio)} ${hm(ag.inicio)} – ${ag.paciente_nome}` : '',
       })),
@@ -91,7 +91,7 @@ export default function CreditosAdmin() {
                     <td className="pequeno suave">#{c.id.slice(0, 8)}</td>
                     <td>{nome(c.dentista_id)}</td>
                     <td><Selo cor={s[1]}>{s[0]}</Selo></td>
-                    <td>{dataYmdBR(c.validade)}</td>
+                    <td>{semValidade(c.validade) ? 'Sem validade' : dataYmdBR(c.validade)}</td>
                     <td className="pequeno">{compra ? <>{compra.combo_nome}<div className="suave">{dataCurta(compra.criado_em)} · {compra.transacao_id || '—'}</div></> : '—'}</td>
                     <td className="pequeno">{ag ? <>{dataCurta(ag.inicio)} {hm(ag.inicio)}<div className="suave">{ag.paciente_nome}</div></> : '—'}</td>
                   </tr>

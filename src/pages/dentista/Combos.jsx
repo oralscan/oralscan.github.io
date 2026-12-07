@@ -87,7 +87,7 @@ export default function Combos() {
                       {brinde > 0 && <div className="combo-brinde">🎁 + {plural(brinde, 'escaneamento', 'escaneamentos')} de brinde</div>}
                       {c.descricao && <p style={{ margin: 0 }}>{c.descricao}</p>}
                       <ul className="pequeno suave" style={{ margin: 0, paddingLeft: 18 }}>
-                        <li>Validade: {c.validade_dias} dias após o pagamento</li>
+                        <li>Sem validade: os créditos ficam com você até usar</li>
                         {tipo !== 'relatorio' && <li>Atendimento: {MODALIDADE[c.modalidade]}</li>}
                         {promo && c.promocao_ate && <li>{soHoje ? 'Preço de lançamento: válido só hoje' : `Promoção até ${dataYmdBR(c.promocao_ate)}`}</li>}
                       </ul>
@@ -141,7 +141,7 @@ export default function Combos() {
             <dl className="resumo">
               <dt>Combo</dt><dd>{escolhido.nome}</dd>
               <dt>Inclui</dt><dd>{plural(escolhido.qtd_creditos, tipoDe(escolhido).un[0], tipoDe(escolhido).un[1])}{escolhido.brinde > 0 ? ` + ${plural(escolhido.brinde, 'escaneamento', 'escaneamentos')} de brinde` : ''}</dd>
-              <dt>Validade</dt><dd>{escolhido.validade_dias} dias após o pagamento</dd>
+              <dt>Validade</dt><dd>Sem validade · os créditos ficam com você até usar</dd>
               {escolhido.tipo !== 'relatorio' && <><dt>Atendimento</dt><dd>{MODALIDADE[escolhido.modalidade]}</dd></>}
               <dt>Total</dt><dd style={{ fontSize: '1.2rem' }}>{moeda(escolhido.valor)}</dd>
             </dl>

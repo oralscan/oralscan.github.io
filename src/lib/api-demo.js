@@ -88,7 +88,7 @@ function liberar(db, compraId, transacao) {
   if (c.status === 'pago') return
   if (c.status !== 'pendente') throw new Error('Compra está ' + c.status)
   c.status = 'pago'; c.pago_em = new Date().toISOString(); c.transacao_id = c.transacao_id || transacao || 'MANUAL'
-  const validade = somaDias(hoje(), c.validade_dias)
+  const validade = '9999-12-31' // créditos não vencem
   for (let i = 0; i < c.qtd_creditos; i++) {
     db.creditos.push({ id: uid(), tipo: c.tipo || 'scanner', compra_id: c.id, dentista_id: c.dentista_id, modalidade: c.modalidade, validade, status: 'disponivel', agendamento_id: null, criado_em: new Date().toISOString() })
   }
