@@ -24,7 +24,7 @@ const ABA = 'Vendas';
 // Aviso por e-mail (Gmail) a cada compra nova e a cada PIX pago pelo Mercado Pago.
 // Para avisar mais alguém, separe os e-mails com vírgula.
 const AVISO_EMAILS = 'tamireslbueno@gmail.com,guilherme.salina01@gmail.com';
-const LINK_VENDAS = 'https://oralscan.app.br/#/admin/vendas';
+const LINK_VENDAS = 'https://oralscan.app.br/#/admin/pedidos';
 const COLUNAS = [
   'ID da compra', 'Data da compra', 'Pago em', 'Status', 'Comprador', 'E-mail', 'WhatsApp',
   'CRO', 'Clínica', 'CPF/CNPJ', 'Combo', 'Créditos', 'Valor (R$)', 'ID transação',
@@ -99,7 +99,7 @@ function avisar(d, nova) {
     linhaT('Dentista', d.nome) + linhaT('Clínica', d.clinica) + linhaT('CRO', d.cro) + linhaT('WhatsApp', fone(d.whatsapp)) +
     linhaT('E-mail', d.email) + linhaT('Combo', d.combo) + linhaT('Valor', valor) + linhaT('Forma', forma(d)) +
     '</table>' +
-    (zap ? botao(zap, 'Chamar no WhatsApp', '#25a244') : '') + botao(LINK_VENDAS, 'Abrir Vendas no app', '#14838f') +
+    (zap ? botao(zap, 'Chamar no WhatsApp', '#25a244') : '') + botao(LINK_VENDAS, 'Abrir Pedidos no app', '#14838f') +
     '</div>';
   MailApp.sendEmail({ to: AVISO_EMAILS, subject: assunto, htmlBody: html, name: 'Oral Scan' });
 }
