@@ -124,7 +124,7 @@ export default function Combos() {
                     <td className="num">{moeda(c.valor)}</td>
                     <td><Selo cor={STATUS_COMPRA[c.status].cor}>{STATUS_COMPRA[c.status].rotulo}</Selo></td>
                     <td className="num">
-                      {c.status === 'pendente' && <Link className="btn btn-pequeno" to={`/compra/${c.id}`}>Pagar</Link>}
+                      {c.status === 'pendente' && <Link className="btn btn-pequeno" to={`/compra/${c.id}`}>{c.comprovante_path ? 'Comprovante enviado ✓' : 'Pagar / enviar comprovante'}</Link>}
                       <BotaoNota compra={c} />
                     </td>
                   </tr>

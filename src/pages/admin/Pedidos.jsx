@@ -25,6 +25,19 @@ function msg(tipo, c) {
   return ''
 }
 
+function BotaoComprovante({ c, classe = 'btn' }) {
+  const avisar = useAviso()
+  async function abrir() {
+    const janela = window.open('', '_blank')
+    try {
+      const url = await api.urlComprovante(c.comprovante_path)
+      if (janela) janela.location.href = url
+      else window.location.href = url
+    } catch (er) { janela?.close(); avisar(er.message, 'erro') }
+  }
+  return <button type="button" className={classe} onClick={abrir}>📎 Ver comprovante</button>
+}
+
 const ABAS = [['pendente', 'A confirmar'], ['pago', 'Confirmados'], ['outros', 'Cancelados']]
 
 export default function Pedidos() {
@@ -110,6 +123,13 @@ export default function Pedidos() {
                   <div className="pedido-valor">{moeda(c.valor)}</div>
                 </div>
 
+                {c.comprovante_path ? (
+                  <div className="pedido-comprovante">
+                    <span><strong>Comprovante enviado</strong><span className="suave pequeno"> · {haQuanto(c.comprovante_em)}</span></span>
+                    <BotaoComprovante c={c} classe="btn btn-pequeno" />
+                  </div>
+                ) : c.status === 'pendente' && <div className="suave pequeno">O dentista ainda não anexou comprovante.</div>}
+
                 {c.status === 'pago' && c.pago_em && <div className="suave pequeno">Confirmado em {dataHoraCurta(c.pago_em)}</div>}
 
                 <div className="pedido-acoes">
@@ -131,6 +151,7 @@ export default function Pedidos() {
         {acao && (
           <div className="pilha">
             <p><strong>{acao.c.dentista?.nome}</strong><br />{acao.c.combo_nome} · {moeda(acao.c.valor)}</p>
+            {acao.tipo === 'liberar' && acao.c.comprovante_path && <BotaoComprovante c={acao.c} />}
             {acao.tipo === 'liberar' ? (
               <>
                 <div className="linha" style={{ alignItems: 'flex-end' }}>

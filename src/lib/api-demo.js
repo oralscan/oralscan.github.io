@@ -154,6 +154,7 @@ function criarAgendamento(db, p, comoAdmin) {
 }
 
 export function criarApiDemo() {
+  const comprovantesDemo = {} // compra_id -> URL do arquivo (só nesta aba)
   let db
   try { db = JSON.parse(localStorage.getItem(CHAVE)) } catch { db = null }
   if (!db) db = semente()
@@ -319,6 +320,16 @@ export function criarApiDemo() {
       liberar(db, compraId, 'DEMO-CARTAO-' + Date.now())
       return `${location.pathname}${location.search}#/compra/${compraId}`
     }),
+    anexarComprovante: (compra, arquivo) => run(() => {
+      const c = db.compras.find((x) => x.id === compra.id && x.dentista_id === db.sessao && x.status === 'pendente')
+      if (!c) throw new Error('Esta compra não aceita mais comprovante.')
+      comprovantesDemo[c.id] = URL.createObjectURL(arquivo)
+      Object.assign(c, { comprovante_path: `${c.dentista_id}/${arquivo.name}`, comprovante_em: new Date().toISOString() })
+    }),
+    urlComprovante: async (path) => {
+      const k = Object.keys(comprovantesDemo).find((id) => db.compras.find((c) => c.id === id)?.comprovante_path === path)
+      return k ? comprovantesDemo[k] : 'data:text/plain;charset=utf-8,' + encodeURIComponent('Comprovante de demonstração')
+    },
     urlNota: async () => 'data:text/plain;charset=utf-8,' + encodeURIComponent('Nota fiscal de demonstração – Oral Scan'),
 
     agendamentos: ({ de, ate } = {}) => run(() => {

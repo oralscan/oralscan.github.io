@@ -446,3 +446,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .pedido-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
 .pedido-acoes .btn-primario { flex: 1 1 100%; }
 .pedido-acoes .btn:not(.btn-primario) { flex: 1; }
+
+/* Comprovante de pagamento */
+.comprovante { display: flex; flex-direction: column; gap: 12px; border: 1.5px dashed var(--primaria); border-radius: 14px; padding: 16px; background: var(--primaria-clara); }
+.comprovante.enviado { border-style: solid; border-color: var(--verde); background: var(--verde-fundo); }
+.comprovante.enviado strong { color: var(--verde); }
+.pedido-comprovante { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--verde-fundo); color: var(--verde); }

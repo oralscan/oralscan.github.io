@@ -4,7 +4,7 @@ import QRCode from 'qrcode'
 import { api } from '../../lib/api.js'
 import { useSessao } from '../../App.jsx'
 import { Carregando, Selo, useAviso } from '../../components/ui.jsx'
-import { moeda } from '../../lib/tempo.js'
+import { dataHoraCurta, moeda } from '../../lib/tempo.js'
 import { linkWhats, STATUS_COMPRA, plural } from '../../lib/util.js'
 import { pixEstatico } from '../../lib/pix.js'
 
@@ -22,6 +22,41 @@ const IconePix = () => (
 const IconeCartao = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19M6.5 15h4" /></svg>
 )
+
+function EnviarComprovante({ compra, aoEnviar }) {
+  const avisar = useAviso()
+  const [enviando, setEnviando] = useState(false)
+  const input = useRef(null)
+  async function enviar(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setEnviando(true)
+    try {
+      await api.anexarComprovante(compra, f)
+      avisar('Comprovante enviado! A clínica vai conferir e liberar seus créditos.')
+      await aoEnviar()
+    } catch (er) { avisar(er.message, 'erro') }
+    setEnviando(false)
+  }
+  const enviado = !!compra.comprovante_path
+  return (
+    <div className={`comprovante ${enviado ? 'enviado' : ''}`}>
+      <div className="pilha" style={{ gap: 2 }}>
+        <strong>{enviado ? '✓ Comprovante enviado' : 'Já pagou? Anexe o comprovante'}</strong>
+        <span className="suave pequeno">
+          {enviado
+            ? `Enviado em ${dataHoraCurta(compra.comprovante_em)}. A clínica confere e libera seus créditos.`
+            : 'Foto (print) ou PDF do comprovante. Assim a clínica confere e libera seus créditos mais rápido.'}
+        </span>
+      </div>
+      <input ref={input} type="file" accept="image/*,.pdf" hidden onChange={enviar} />
+      <button type="button" className={`btn ${enviado ? '' : 'btn-primario'}`} disabled={enviando} onClick={() => input.current?.click()}>
+        {enviando ? 'Enviando…' : enviado ? 'Trocar comprovante' : '📎 Anexar comprovante'}
+      </button>
+    </div>
+  )
+}
 
 export default function Pagamento() {
   const { id } = useParams()
@@ -182,8 +217,8 @@ export default function Pagamento() {
           <button className="btn btn-primario" onClick={() => { navigator.clipboard?.writeText(pix.copia); avisar('Código PIX copiado.') }}>Copiar código PIX</button>
           {pix.manual ? (
             <div className="alerta alerta-aviso pequeno">
-              Após pagar, envie o comprovante para a clínica. Os créditos serão liberados assim que o pagamento for conferido.
-              {config?.whatsapp_clinica && <div className="mt" style={{ marginTop: 10 }}><a className="btn btn-whats btn-pequeno" href={linkWhats(config.whatsapp_clinica, textoWhats)} target="_blank" rel="noopener">Enviar comprovante</a></div>}
+              Após pagar, anexe o comprovante logo abaixo. Os créditos são liberados assim que o pagamento for conferido.
+              {config?.whatsapp_clinica && <div className="mt" style={{ marginTop: 10 }}><a className="btn btn-whats btn-pequeno" href={linkWhats(config.whatsapp_clinica, textoWhats)} target="_blank" rel="noopener">Avisar no WhatsApp</a></div>}
             </div>
           ) : (
             <div className="alerta alerta-info pequeno centro"><span className="giro" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 8 }} />Aguardando a confirmação do banco. Esta tela atualiza sozinha.</div>
@@ -195,6 +230,7 @@ export default function Pagamento() {
           )}
         </>
       )}
+      {forma !== 'cartao' && <EnviarComprovante compra={compra} aoEnviar={async () => setCompra(await api.compra(compra.id))} />}
       <Link to="/combos" className="pequeno centro">Voltar aos combos</Link>
     </div>
   )

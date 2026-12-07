@@ -118,6 +118,16 @@ export function criarApiSupabase(url, chave) {
       }
       return data.link
     },
+    async anexarComprovante(compra, arquivo) {
+      if (arquivo.size > 10 * 1024 * 1024) throw new Error('Arquivo muito grande (máximo 10 MB).')
+      const ext = (arquivo.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
+      const path = `${compra.dentista_id}/${compra.id}.${ext}`
+      ok(await sb.storage.from('comprovantes').upload(path, arquivo, { upsert: true, contentType: arquivo.type || undefined }))
+      ok(await sb.rpc('anexar_comprovante', { p_compra: compra.id, p_path: path }))
+    },
+    async urlComprovante(path) {
+      return ok(await sb.storage.from('comprovantes').createSignedUrl(path, 300)).signedUrl
+    },
     async urlNota(path) {
       return ok(await sb.storage.from('notas').createSignedUrl(path, 120)).signedUrl
     },
