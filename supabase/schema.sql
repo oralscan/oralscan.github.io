@@ -1024,3 +1024,8 @@ begin
   insert into creditos (compra_id, dentista_id, modalidade, validade, tipo)
   select c.id, c.dentista_id, c.modalidade, val, 'scanner' from generate_series(1, c.brinde_creditos);
 end $$;
+-- Aviso de compra nova: manda a compra para a planilha (e o Apps Script avisa a Tamires por e-mail)
+-- assim que ela é criada, ainda "aguardando pagamento". Antes só ia quando mudava de status.
+drop trigger if exists venda_nova_planilha on public.compras;
+create trigger venda_nova_planilha after insert on public.compras
+  for each row execute function public.enviar_venda_planilha();

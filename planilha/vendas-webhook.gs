@@ -18,6 +18,11 @@
 const TOKEN = 'COLE_AQUI_O_TOKEN';
 const PLANILHA_ID = 'COLE_AQUI_O_ID_DA_PLANILHA'; // parte da URL entre /d/ e /edit
 const ABA = 'Vendas';
+
+// Aviso por e-mail (Gmail) a cada compra nova e a cada PIX pago pelo Mercado Pago.
+// Para avisar mais alguém, separe os e-mails com vírgula.
+const AVISO_EMAILS = 'tamireslbueno@gmail.com';
+const LINK_VENDAS = 'https://oralscan.app.br/#/admin/vendas';
 const COLUNAS = [
   'ID da compra', 'Data da compra', 'Pago em', 'Status', 'Comprador', 'E-mail', 'WhatsApp',
   'CRO', 'Clínica', 'CPF/CNPJ', 'Combo', 'Créditos', 'Valor (R$)', 'ID transação',
@@ -56,12 +61,51 @@ function processar(e) {
     ];
     const ids = aba.getLastRow() > 1 ? aba.getRange(2, 1, aba.getLastRow() - 1, 1).getValues().flat() : [];
     const i = ids.indexOf(d.compra_id);
+    const anterior = i >= 0 ? String(aba.getRange(i + 2, 4).getValue()) : '';
     if (i >= 0) aba.getRange(i + 2, 1, 1, linha.length).setValues([linha]);
     else aba.appendRow(linha);
+    // compra nova (aguardando pagamento) ou PIX que caiu sozinho pelo Mercado Pago
+    const nova = i < 0 && d.status === 'pendente';
+    const pagaSozinha = d.status === 'pago' && d.gateway === 'mercadopago' && anterior !== 'Pago';
+    if (nova || pagaSozinha) {
+      try { avisar(d, nova); } catch (err) { console.log('aviso falhou: ' + err); }
+    }
     return resposta({ ok: true });
   } catch (err) {
     return resposta({ ok: false, erro: String(err) });
   }
+}
+
+function avisar(d, nova) {
+  if (!AVISO_EMAILS) return;
+  const valor = Number(d.valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const dig = so(d.whatsapp);
+  const zap = dig ? 'https://wa.me/' + (dig.length <= 11 ? '55' + dig : dig) : '';
+  const assunto = nova
+    ? 'Nova compra no Oral Scan: ' + d.combo + ' - ' + valor + ' (aguardando pagamento)'
+    : 'PIX recebido no Oral Scan: ' + d.combo + ' - ' + valor;
+  const esc = (x) => String(x || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const linhaT = (r, v) => v ? '<tr><td style="color:#667;padding:4px 12px 4px 0">' + r + '</td><td style="padding:4px 0"><b>' + esc(v) + '</b></td></tr>' : '';
+  const botao = (url, txt, cor) => '<a href="' + url + '" style="display:inline-block;background:' + cor + ';color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;margin:6px 8px 0 0">' + txt + '</a>';
+  const html =
+    '<div style="font-family:Arial,sans-serif;font-size:15px;color:#223">' +
+    '<h2 style="color:#14555a;margin:0 0 6px">' + (nova ? 'Nova compra no app' : 'Pagamento recebido') + '</h2>' +
+    '<p style="margin:0 0 12px">' + (nova
+      ? 'A compra está <b>aguardando pagamento</b>. Confira se o PIX caiu (ou combine a maquininha) e confirme em Vendas para liberar os créditos.'
+      : 'O PIX foi pago pelo Mercado Pago e os créditos já foram liberados.') + '</p>' +
+    '<table style="border-collapse:collapse">' +
+    linhaT('Dentista', d.nome) + linhaT('Clínica', d.clinica) + linhaT('CRO', d.cro) + linhaT('WhatsApp', fone(d.whatsapp)) +
+    linhaT('E-mail', d.email) + linhaT('Combo', d.combo) + linhaT('Valor', valor) + linhaT('Forma', forma(d)) +
+    '</table>' +
+    (zap ? botao(zap, 'Chamar no WhatsApp', '#25a244') : '') + botao(LINK_VENDAS, 'Abrir Vendas no app', '#14838f') +
+    '</div>';
+  MailApp.sendEmail({ to: AVISO_EMAILS, subject: assunto, htmlBody: html, name: 'Oral Scan' });
+}
+
+// Teste do aviso: rode no editor para receber um e-mail de exemplo (não grava na planilha).
+function testarAviso() {
+  avisar({ nome: 'Dentista Teste', clinica: 'Clínica Teste', cro: '12345/SP', whatsapp: '(14) 99677-2440', email: 'teste@exemplo.com',
+    combo: 'Combo 5 escaneamentos', valor: 600, forma: 'pix', gateway: 'manual' }, true);
 }
 
 // Teste manual: rode esta função no editor para ver a aba sendo criada.
@@ -153,6 +197,7 @@ function resposta(o) {
 
 // "PIX Mercado Pago", "PIX manual", "Cartão de crédito (3x)" ou "Cartão de débito"
 function forma(d) {
+  if (d.gateway === 'maquininha') return d.forma === 'debit_card' ? 'Maquininha · débito' : 'Maquininha · crédito ' + (Number(d.parcelas) || 1) + 'x';
   if (d.forma === 'credit_card') return 'Cartão de crédito (' + (Number(d.parcelas) || 1) + 'x)';
   if (d.forma === 'debit_card') return 'Cartão de débito';
   return d.gateway === 'mercadopago' ? 'PIX Mercado Pago' : 'PIX manual';
