@@ -23,7 +23,7 @@ const ABA = 'Vendas';
 
 // Aviso por e-mail (Gmail) a cada compra nova e a cada PIX pago pelo Mercado Pago.
 // Para avisar mais alguém, separe os e-mails com vírgula.
-const AVISO_EMAILS = 'tamireslbueno@gmail.com';
+const AVISO_EMAILS = 'tamireslbueno@gmail.com,guilherme.salina01@gmail.com';
 const LINK_VENDAS = 'https://oralscan.app.br/#/admin/vendas';
 const COLUNAS = [
   'ID da compra', 'Data da compra', 'Pago em', 'Status', 'Comprador', 'E-mail', 'WhatsApp',
