@@ -11,12 +11,16 @@ import { moeda } from '../../lib/tempo.js'
 
 const DIAS_A_FRENTE = 45
 
-export default function Agendar() {
-  const { perfil } = useSessao()
+// paraDentista: a clínica agendando no lugar de um dentista (usa os créditos dele)
+export default function Agendar({ paraDentista = null }) {
+  const sessao = useSessao()
+  const perfil = paraDentista || sessao.perfil
+  const admin = !!paraDentista
+  const voltar = admin ? `/admin/dentistas/${paraDentista.id}` : '/'
   const avisar = useAviso()
   const nav = useNavigate()
   const { dados, carregando } = useDados(async () => {
-    const [config, servicos, regioes, creds, combos] = await Promise.all([api.config(), api.servicos(), api.regioes(), api.meusCreditos(), api.combos()])
+    const [config, servicos, regioes, creds, combos] = await Promise.all([api.config(), api.servicos(), api.regioes(), admin ? api.creditos().then((cs) => cs.filter((c) => c.dentista_id === paraDentista.id)) : api.meusCreditos(), api.combos()])
     return { config, servicos: servicos.filter((s) => s.ativo), regioes: regioes.filter((r) => r.ativo), creds, adicionais: combos.filter((c) => c.ativo && c.tipo === 'adicional') }
   })
   const [passo, setPasso] = useState(1)
@@ -50,11 +54,11 @@ export default function Agendar() {
     const lista = []
     for (let i = 0; i <= DIAS_A_FRENTE; i++) {
       const dia = somaDias(hoje(), i)
-      const livres = horariosLivres({ dia, servico, modalidade: f.modalidade, regiao, config: dados.config, ocupacao })
+      const livres = horariosLivres({ dia, servico, modalidade: f.modalidade, regiao, config: dados.config, ocupacao, ignorarAntecedencia: admin })
       lista.push({ dia, livres })
     }
     return lista
-  }, [dados, servico, regiao, f.modalidade, ocupacao])
+  }, [dados, servico, regiao, f.modalidade, ocupacao, admin])
 
   if (carregando || !dados) return <Carregando />
 
@@ -73,9 +77,20 @@ export default function Agendar() {
   const totalAd = adSel.reduce((t, a) => t + a.unit * a.qtd, 0)
   const marcarAd = (id, qtd) => setF({ ...f, adicionais: { ...f.adicionais, [id]: Math.max(0, Math.min(32, qtd)) } })
 
-  if (feito) return <Sucesso ag={feito} config={dados.config} perfil={perfil} />
+  if (feito) return <Sucesso ag={feito} config={dados.config} perfil={perfil} admin={admin} />
 
   const tutorial = { antecedencia: dados.config.antecedencia_horas, cancelamento: dados.config.cancelamento_horas }
+
+  if (qScan === 0 && admin) {
+    return (
+      <div className="cartao">
+        <Vazio titulo={`${perfil.nome} não tem créditos de escaneamento`}>
+          <p>Para agendar, dê créditos na ficha (botão “Ajustar créditos”) ou confirme um pedido pendente.</p>
+          <Link className="btn btn-primario" to={voltar}>Voltar para a ficha</Link>
+        </Vazio>
+      </div>
+    )
+  }
 
   if (qScan === 0) {
     return (
@@ -97,7 +112,7 @@ export default function Agendar() {
   async function confirmar() {
     setEnviando(true)
     try {
-      const ag = await api.agendar({ ...f, inicio: f.inicio, com_relatorio: comRelatorio, adicionais: adSel.map((a) => ({ id: a.id, qtd: a.qtd })) })
+      const ag = await api.agendar({ ...f, dentista_id: admin ? paraDentista.id : undefined, inicio: f.inicio, com_relatorio: comRelatorio, adicionais: adSel.map((a) => ({ id: a.id, qtd: a.qtd })) })
       setFeito(ag)
       avisar('Agendamento confirmado!')
     } catch (e) {
@@ -107,10 +122,11 @@ export default function Agendar() {
   }
 
   return (
-    <ComTutorial {...tutorial} passoAtual={passo}>
+    <ComTutorial {...tutorial} passoAtual={passo} oculto={admin}>
     <div className="pilha">
+      {admin && <Link to={voltar} className="pequeno">← Ficha de {perfil.nome}</Link>}
       <div className="linha-entre">
-        <h1 style={{ margin: 0 }}>Agendar escaneamento</h1>
+        <h1 style={{ margin: 0 }}>{admin ? `Agendar para ${perfil.nome}` : 'Agendar escaneamento'}</h1>
         <span className="suave pequeno">{plural(qScan, 'crédito disponível', 'créditos disponíveis')}</span>
       </div>
       <div className="passos">{[1, 2, 3, 4, 5].map((n) => <div key={n} className={`passo ${n <= passo ? 'feito' : ''}`} />)}</div>
@@ -287,16 +303,17 @@ export default function Agendar() {
           </div>
         </div>
       )}
-      <button className="btn-link" onClick={() => nav('/')}>Cancelar</button>
+      <button className="btn-link" onClick={() => nav(voltar)}>Cancelar</button>
     </div>
     </ComTutorial>
   )
 }
 
 // vídeo tutorial à esquerda (computador) ou em janela (celular)
-function ComTutorial({ children, passoAtual, antecedencia, cancelamento }) {
+function ComTutorial({ children, passoAtual, antecedencia, cancelamento, oculto }) {
   const [aberto, setAberto] = useState(false)
   const [ampliado, setAmpliado] = useState(null) // segundo do vídeo ao ampliar
+  if (oculto) return children
   const larga = typeof window !== 'undefined' && window.matchMedia('(min-width: 980px)').matches
   return (
     <div className="agendar-grade">
@@ -320,7 +337,27 @@ function ComTutorial({ children, passoAtual, antecedencia, cancelamento }) {
   )
 }
 
-function Sucesso({ ag, config, perfil }) {
+function Sucesso({ ag, config, perfil, admin }) {
+  if (admin) {
+    const whats = perfil.whatsapp || perfil.telefone
+    const msg = `Olá, ${perfil.nome}! Agendamos seu escaneamento intraoral no Oral Scan:
+
+📅 ${dataLonga(ag.inicio)} às ${hm(ag.inicio)}
+🦷 ${ag.servico_nome}${ag.com_relatorio ? ' + relatório' : ''}
+👤 Paciente: ${ag.paciente_nome}
+📍 ${ag.modalidade === 'externo' ? 'Na sua clínica: ' + ag.endereco : 'Na sede' + (config.endereco_sede ? ': ' + config.endereco_sede : '')}
+
+Já aparece em "Meus agendamentos" no app.`
+    return (
+      <div className="cartao centro pilha" style={{ alignItems: 'center' }}>
+        <div style={{ fontSize: 48 }}>✅</div>
+        <h1>Agendado para {perfil.nome}</h1>
+        <p className="suave">{dataLonga(ag.inicio)} às <strong>{hm(ag.inicio)}</strong> · {ag.servico_nome}<br />Paciente: {ag.paciente_nome}<br />1 crédito do dentista foi usado.</p>
+        {whats && <a className="btn btn-whats" href={linkWhats(whats, msg)} target="_blank" rel="noopener">Avisar o dentista no WhatsApp</a>}
+        <Link className="btn btn-primario" to={`/admin/dentistas/${perfil.id}`}>Voltar para a ficha</Link>
+      </div>
+    )
+  }
   const texto = `Olá! Confirmo o escaneamento intraoral agendado pelo app Oral Scan:\n\n` +
     `📅 ${dataLonga(ag.inicio)} às ${hm(ag.inicio)}\n🦷 ${ag.servico_nome}${ag.com_relatorio ? ' + relatório' : ''}\n` +
     (ag.adicionais?.length ? `🖨️ ${ag.adicionais.map((a) => (a.qtd > 1 ? a.qtd + 'x ' : '') + a.nome).join(', ')}\n` : '') +

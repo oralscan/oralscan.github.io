@@ -18,7 +18,7 @@ import Dentistas from './pages/admin/Dentistas.jsx'
 import CombosAdmin from './pages/admin/CombosAdmin.jsx'
 import Vendas from './pages/admin/Vendas.jsx'
 import Pedidos from './pages/admin/Pedidos.jsx'
-import DentistaFicha from './pages/admin/DentistaFicha.jsx'
+import DentistaFicha, { AgendarPeloDentista } from './pages/admin/DentistaFicha.jsx'
 import CreditosAdmin from './pages/admin/CreditosAdmin.jsx'
 import Configuracoes from './pages/admin/Configuracoes.jsx'
 import Historico from './pages/admin/Historico.jsx'
@@ -74,6 +74,7 @@ export default function App() {
             <Route path="/admin/bloqueios" element={<Bloqueios />} />
             <Route path="/admin/dentistas" element={<Dentistas />} />
             <Route path="/admin/dentistas/:id" element={<DentistaFicha />} />
+            <Route path="/admin/dentistas/:id/agendar" element={<AgendarPeloDentista />} />
             <Route path="/admin/combos" element={<CombosAdmin />} />
             <Route path="/admin/pedidos" element={<Pedidos />} />
             <Route path="/admin/vendas" element={<Vendas />} />

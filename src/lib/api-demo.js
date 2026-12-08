@@ -350,6 +350,26 @@ export function criarApiDemo() {
     }),
     compras: () => run(() => { exigeAdmin(); return [...db.compras].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).map(comDentista) }),
     creditos: () => run(() => { exigeAdmin(); return db.creditos }),
+    ajustarCreditos: ({ dentista_id, acao, tipo, qtd, destino = null, motivo = '' }) => run(() => {
+      exigeAdmin()
+      qtd = Number(qtd)
+      if (!(qtd >= 1 && qtd <= 100)) throw new Error('Quantidade inválida.')
+      const nota = new Date().toLocaleDateString('pt-BR') + ' · ' + (motivo.trim() || 'ajuste manual')
+      if (acao === 'adicionar') {
+        for (let i = 0; i < qtd; i++) db.creditos.push({ id: uid(), tipo, compra_id: null, dentista_id, modalidade: 'ambos', validade: '9999-12-31', status: 'disponivel', agendamento_id: null, obs: 'Adicionado: ' + nota, criado_em: new Date().toISOString() })
+        audit('creditos', dentista_id, 'INSERT', { acao, tipo, qtd })
+        return qtd
+      }
+      if (acao === 'transferir' && (!destino || destino === dentista_id)) throw new Error('Escolha outro dentista para receber.')
+      const disp = db.creditos.filter((c) => c.dentista_id === dentista_id && c.status === 'disponivel' && (c.tipo || 'scanner') === tipo)
+        .sort((x, y) => y.validade.localeCompare(x.validade) || (y.criado_em || '').localeCompare(x.criado_em || ''))
+      if (disp.length < qtd) throw new Error(`O dentista só tem ${disp.length} crédito(s) disponível(is) deste tipo.`)
+      disp.slice(0, qtd).forEach((c) => {
+        if (acao === 'remover') { c.status = 'estornado'; c.obs = 'Removido: ' + nota } else { c.dentista_id = destino; c.obs = 'Transferido: ' + nota }
+      })
+      audit('creditos', dentista_id, 'UPDATE', { acao, tipo, qtd, destino })
+      return qtd
+    }),
     bloqueios: () => run(() => { exigeAdmin(); return [...db.bloqueios].sort((a, b) => a.inicio.localeCompare(b.inicio)) }),
     salvarBloqueio: (b) => run(() => {
       exigeAdmin()

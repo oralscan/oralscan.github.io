@@ -497,3 +497,7 @@ button.ficha-hist-linha { cursor: pointer; }
 .ficha-hist-linha:last-child { border-bottom: 0; }
 @media (max-width: 760px) { .ficha-numeros { grid-template-columns: repeat(3, 1fr); } .ficha-saldo { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .ficha-numeros { grid-template-columns: 1fr 1fr; } .ficha-num:last-child { grid-column: 1 / -1; } .ficha-hist-linha { grid-template-columns: 74px 1fr; } .ficha-hist-linha > :last-child { grid-column: 2; justify-self: start; } }
+.ficha-saldo-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.ficha-saldo-acoes button { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.ficha-saldo-acoes button:hover:not(:disabled) { background: rgba(255,255,255,.3); }
+.ficha-saldo-acoes button:disabled { opacity: .45; cursor: default; }

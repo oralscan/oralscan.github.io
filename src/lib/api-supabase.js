@@ -156,6 +156,9 @@ export function criarApiSupabase(url, chave) {
       return ok(await sb.from('compras').select('*, dentista:perfis(nome, clinica, email, whatsapp, telefone, cro, cro_uf)').order('criado_em', { ascending: false }))
     },
     async creditos() { return ok(await sb.from('creditos').select('*')) },
+    async ajustarCreditos({ dentista_id, acao, tipo, qtd, destino = null, motivo = '' }) {
+      return ok(await sb.rpc('ajustar_creditos', { p_dentista: dentista_id, p_acao: acao, p_tipo: tipo, p_qtd: Number(qtd), p_destino: destino, p_motivo: motivo }))
+    },
     async bloqueios() { return ok(await sb.from('bloqueios').select('*').order('inicio')) },
     async salvarBloqueio(b) {
       const { data: { user } } = await sb.auth.getUser()
