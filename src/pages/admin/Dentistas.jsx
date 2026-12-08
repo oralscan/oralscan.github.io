@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../../lib/api.js'
 import { Campo, Carregando, Modal, Selo, useAviso, useDados, Vazio } from '../../components/ui.jsx'
 import { CamposPerfil, PERFIL_VAZIO } from '../Acesso.jsx'
-import { hoje, dataCurta } from '../../lib/tempo.js'
-import { resumoCreditos, linkWhats, mascaraFone, mascaraDoc } from '../../lib/util.js'
+import { hoje, dataHoraCurta } from '../../lib/tempo.js'
+import { resumoCreditos, linkWhats } from '../../lib/util.js'
 
 export default function Dentistas() {
   const avisar = useAviso()
   const [busca, setBusca] = useState('')
-  const [editando, setEditando] = useState(null)
+  const [filtro, setFiltro] = useState('todos')
   const [novo, setNovo] = useState(null)
   const [senha, setSenha] = useState('')
   const { dados, carregando, recarregar } = useDados(async () => {
-    const [perfis, creditos, ags] = await Promise.all([api.dentistas(), api.creditos(), api.agendamentos()])
-    return { perfis, creditos, ags }
+    const [perfis, creditos, ags, compras] = await Promise.all([api.dentistas(), api.creditos(), api.agendamentos(), api.compras()])
+    return { perfis, creditos, ags, compras }
   })
   const lista = useMemo(() => {
     if (!dados) return []
@@ -21,10 +22,6 @@ export default function Dentistas() {
     return dados.perfis.filter((p) => !b || [p.nome, p.clinica, p.cro, p.email, p.cidade].some((x) => (x || '').toLowerCase().includes(b)))
   }, [dados, busca])
 
-  async function salvar(e) {
-    e.preventDefault()
-    try { await api.salvarDentista(editando); avisar('Cadastro atualizado.'); setEditando(null); recarregar() } catch (er) { avisar(er.message, 'erro') }
-  }
   async function criar(e) {
     e.preventDefault()
     try {
@@ -38,64 +35,48 @@ export default function Dentistas() {
   return (
     <div className="pilha">
       <div className="cabecalho">
-        <div><h1>Dentistas</h1><p>Profissionais cadastrados, créditos e histórico.</p></div>
+        <div><h1>Dentistas</h1><p>Toque em um dentista para ver a ficha completa: créditos, atendimentos e compras.</p></div>
         <button className="btn btn-primario" onClick={() => { setNovo({ ...PERFIL_VAZIO }); gerarSenha() }}>+ Cadastrar dentista</button>
       </div>
       <div className="filtros"><Campo rotulo="Buscar"><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, clínica, CRO, cidade" /></Campo></div>
-      {carregando || !dados ? <Carregando /> : lista.length === 0 ? <div className="cartao"><Vazio titulo="Nenhum cadastro" /></div> : (
-        <div className="tabela-caixa">
-          <table>
-            <thead><tr><th>Nome</th><th>CRO</th><th>Contato</th><th className="num">Créditos</th><th className="num">Agend.</th><th>Situação</th><th></th></tr></thead>
-            <tbody>
-              {lista.map((p) => {
-                const r = resumoCreditos(dados.creditos.filter((c) => c.dentista_id === p.id), hoje())
-                const n = dados.ags.filter((a) => a.dentista_id === p.id && a.status !== 'cancelado').length
-                return (
-                  <tr key={p.id}>
-                    <td><strong>{p.nome || '(sem nome)'}</strong><div className="suave pequeno">{p.clinica}{p.cidade ? ` · ${p.cidade}` : ''}</div></td>
-                    <td>{p.cro ? `${p.cro}/${p.cro_uf}` : '—'}{p.cpf_cnpj && <div className="suave pequeno">{mascaraDoc(p.cpf_cnpj)}</div>}</td>
-                    <td className="pequeno">{p.email}<div>{p.whatsapp && <a href={linkWhats(p.whatsapp, `Olá, ${p.nome}!`)} target="_blank" rel="noopener">{mascaraFone(p.whatsapp)}</a>}</div></td>
-                    <td className="num">{r.disponiveis}{r.vencidos > 0 && <div className="suave pequeno">{r.vencidos} venc.</div>}</td>
-                    <td className="num">{n}</td>
-                    <td>
-                      {p.papel === 'admin' && <Selo cor="primaria">Admin</Selo>}{' '}
-                      <Selo cor={p.ativo ? 'verde' : 'cinza'}>{p.ativo ? 'Ativo' : 'Inativo'}</Selo>{' '}
-                      {p.aceita_contato && <Selo cor="azul">Aceita ofertas</Selo>}
-                      <div className="suave pequeno">desde {dataCurta(p.criado_em)}</div>
-                    </td>
-                    <td className="num"><button className="btn btn-pequeno" onClick={() => setEditando({ ...p })}>Editar</button></td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <Modal titulo="Editar cadastro" aberto={!!editando} fechar={() => setEditando(null)} largura={720}>
-        {editando && (
-          <form className="pilha" onSubmit={salvar}>
-            <div className="suave pequeno">E-mail de acesso: {editando.email}</div>
-            <CamposPerfil p={editando} set={setEditando} comEmail={false} />
-            <div className="form">
-              <Campo rotulo="Situação">
-                <select value={editando.ativo ? '1' : '0'} onChange={(e) => setEditando({ ...editando, ativo: e.target.value === '1' })}>
-                  <option value="1">Ativo – pode agendar</option><option value="0">Inativo – acesso bloqueado</option>
-                </select>
-              </Campo>
-              <Campo rotulo="Perfil de acesso">
-                <select value={editando.papel} onChange={(e) => setEditando({ ...editando, papel: e.target.value })}>
-                  <option value="dentista">Dentista</option><option value="admin">Administrador(a)</option>
-                </select>
-              </Campo>
-            </div>
-            <div className="linha" style={{ justifyContent: 'flex-end' }}>
-              <button type="button" className="btn" onClick={() => setEditando(null)}>Cancelar</button>
-              <button className="btn btn-primario">Salvar</button>
-            </div>
-          </form>
-        )}
-      </Modal>
+      <div className="pilulas">
+        {[['todos', 'Todos'], ['agenda', 'Com atendimento marcado'], ['saldo', 'Com créditos'], ['pendente', 'Pagamento a confirmar']].map(([v, rot]) => (
+          <button key={v} className={`pilula ${filtro === v ? 'ativa' : ''}`} onClick={() => setFiltro(v)}>{rot}</button>
+        ))}
+      </div>
+      {carregando || !dados ? <Carregando /> : (() => {
+        const agora = new Date().toISOString()
+        const cartoes = lista.filter((p) => p.papel !== 'admin').map((p) => {
+          const r = resumoCreditos(dados.creditos.filter((c) => c.dentista_id === p.id), hoje())
+          const prox = dados.ags.filter((a) => a.dentista_id === p.id && a.status === 'agendado').sort((a, b) => a.inicio.localeCompare(b.inicio))
+          const atrasados = prox.filter((a) => a.inicio < agora).length
+          const pend = dados.compras.filter((c) => c.dentista_id === p.id && c.status === 'pendente').length
+          return { p, r, prox, atrasados, pend }
+        }).filter(({ r, prox, pend }) => filtro === 'todos' || (filtro === 'agenda' && prox.length) || (filtro === 'saldo' && r.disponiveis) || (filtro === 'pendente' && pend))
+        if (cartoes.length === 0) return <div className="cartao"><Vazio titulo="Nenhum dentista aqui" /></div>
+        return (
+          <div className="dentistas">
+            {cartoes.map(({ p, r, prox, atrasados, pend }) => (
+              <Link to={`/admin/dentistas/${p.id}`} className="cartao dentista-cartao" key={p.id}>
+                <div className="dentista-topo">
+                  <div>
+                    <strong>{p.nome || '(sem nome)'}</strong>
+                    <div className="suave pequeno">{[p.clinica, p.cidade].filter(Boolean).join(' · ') || p.email}</div>
+                  </div>
+                  <div className="dentista-saldo"><strong>{r.disponiveis}</strong><span>{r.disponiveis === 1 ? 'crédito' : 'créditos'}</span></div>
+                </div>
+                <div className="dentista-linhas pequeno">
+                  {prox[0] ? <span>📅 Próximo: <strong>{dataHoraCurta(prox[0].inicio)}</strong>{prox.length > 1 ? ` (+${prox.length - 1})` : ''}</span> : <span className="suave">Sem atendimento marcado</span>}
+                  {atrasados > 0 && <span className="dentista-alerta">⚠ {plural2(atrasados, 'atendimento para dar baixa', 'atendimentos para dar baixa')}</span>}
+                  {pend > 0 && <span className="dentista-alerta">💳 {plural2(pend, 'pagamento a confirmar', 'pagamentos a confirmar')}</span>}
+                  {!p.ativo && <span className="suave">Cadastro inativo</span>}
+                </div>
+                <span className="dentista-abrir">Abrir ficha →</span>
+              </Link>
+            ))}
+          </div>
+        )
+      })()}
 
       <Modal titulo="Cadastrar dentista" aberto={!!novo} fechar={() => setNovo(null)} largura={720}>
         {novo && (
@@ -123,5 +104,41 @@ export default function Dentistas() {
         )}
       </Modal>
     </div>
+  )
+}
+
+const plural2 = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
+
+export function EditarDentista({ editando, setEditando, aoSalvar }) {
+  const avisar = useAviso()
+  async function salvar(e) {
+    e.preventDefault()
+    try { await api.salvarDentista(editando); avisar('Cadastro atualizado.'); setEditando(null); aoSalvar?.() } catch (er) { avisar(er.message, 'erro') }
+  }
+  return (
+    <Modal titulo="Editar cadastro" aberto={!!editando} fechar={() => setEditando(null)} largura={720}>
+      {editando && (
+        <form className="pilha" onSubmit={salvar}>
+          <div className="suave pequeno">E-mail de acesso: {editando.email}</div>
+          <CamposPerfil p={editando} set={setEditando} comEmail={false} />
+          <div className="form">
+            <Campo rotulo="Situação">
+              <select value={editando.ativo ? '1' : '0'} onChange={(e) => setEditando({ ...editando, ativo: e.target.value === '1' })}>
+                <option value="1">Ativo – pode agendar</option><option value="0">Inativo – acesso bloqueado</option>
+              </select>
+            </Campo>
+            <Campo rotulo="Perfil de acesso">
+              <select value={editando.papel} onChange={(e) => setEditando({ ...editando, papel: e.target.value })}>
+                <option value="dentista">Dentista</option><option value="admin">Administrador(a)</option>
+              </select>
+            </Campo>
+          </div>
+          <div className="linha" style={{ justifyContent: 'flex-end' }}>
+            <button type="button" className="btn" onClick={() => setEditando(null)}>Cancelar</button>
+            <button className="btn btn-primario">Salvar</button>
+          </div>
+        </form>
+      )}
+    </Modal>
   )
 }
